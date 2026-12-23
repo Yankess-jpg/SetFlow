@@ -89,15 +89,16 @@ public partial class ProgressPage : ContentPage
                 border.GestureRecognizers.Add(tap);
             }
 
-            border.Content = new Label
+            var dayLabel = new Label
             {
                 Text = cell.DayText,
                 TextColor = cell.TextColor,
-                FontFamily = (string)Application.Current!.Resources["MonoFont"],
                 FontSize = 11,
                 HorizontalTextAlignment = TextAlignment.Center,
                 VerticalTextAlignment = TextAlignment.Center
             };
+            dayLabel.SetDynamicResource(Label.FontFamilyProperty, "MonoFont");
+            border.Content = dayLabel;
 
             Grid.SetRow(border, i / 7);
             Grid.SetColumn(border, i % 7);

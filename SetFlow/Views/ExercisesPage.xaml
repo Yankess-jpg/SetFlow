@@ -7,9 +7,10 @@
              Shell.NavBarIsVisible="True"
              Shell.TabBarIsVisible="False"
              Title="Twoje ćwiczenia">
-    <Grid RowDefinitions="Auto,*,Auto" Padding="16,12,16,16" RowSpacing="12">
+    <Grid RowDefinitions="Auto,*,Auto">
         <!-- Formularz dodawania / edycji -->
         <Border Grid.Row="0"
+                Margin="16,12,16,0"
                 Style="{StaticResource SectionCardBorder}"
                 IsVisible="{Binding IsFormVisible}">
             <VerticalStackLayout Spacing="12">
@@ -23,12 +24,12 @@
                     </Border>
                 </VerticalStackLayout>
                 <VerticalStackLayout Style="{StaticResource FormFieldLayout}">
-                    <Label Text="Partia mięśniowa" Style="{StaticResource FieldLabel}" />
+                    <Label Text="Partia ciała" Style="{StaticResource FieldLabel}" />
                     <Border Style="{StaticResource InputContainerBorder}">
                         <Picker ItemsSource="{Binding MuscleGroupOptions}"
                                 ItemDisplayBinding="{Binding Label}"
                                 SelectedItem="{Binding SelectedMuscleGroup}"
-                                Title="Wybierz partię" />
+                                Title="Wybierz partię ciała" />
                     </Border>
                 </VerticalStackLayout>
                 <VerticalStackLayout Style="{StaticResource FormFieldLayout}">
@@ -52,59 +53,200 @@
             </VerticalStackLayout>
         </Border>
 
-        <!-- Lista ćwiczeń -->
-        <CollectionView Grid.Row="1"
-                        ItemsSource="{Binding Exercises}"
-                        SelectionMode="None">
-            <CollectionView.EmptyView>
-                <Border Style="{StaticResource CardBorder}" VerticalOptions="Start">
-                    <VerticalStackLayout Spacing="6">
-                        <Label Text="Brak zapisanych ćwiczeń" FontFamily="OpenSansSemibold" TextColor="{StaticResource TextPrimary}" />
-                        <Label Text="Dodaj pierwsze ćwiczenie tutaj albo wpisz je podczas tworzenia planu." Style="{StaticResource MutedLabel}" />
-                    </VerticalStackLayout>
-                </Border>
-            </CollectionView.EmptyView>
-            <CollectionView.ItemsLayout>
-                <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
-            </CollectionView.ItemsLayout>
-            <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="vm:ExerciseListItem">
-                    <Border Style="{StaticResource CardBorder}" Padding="14,12">
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" VerticalOptions="Center">
-                            <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentBrush}" VerticalOptions="Center" />
-                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
-                                <Label Text="{Binding Name}"
-                                       FontFamily="OpenSansSemibold"
-                                       TextColor="{StaticResource TextPrimary}" />
-                                <Label Text="{Binding MuscleGroupName}" Style="{StaticResource MutedLabel}" />
-                                <Label Text="{Binding Notes}"
-                                       Style="{StaticResource MutedLabel}"
-                                       IsVisible="{Binding HasNotes}"
-                                       LineBreakMode="TailTruncation" />
-                            </VerticalStackLayout>
-                            <Button Grid.Column="2"
-                                    Text="Edytuj"
-                                    Style="{StaticResource SecondaryButton}"
-                                    Padding="10,6"
-                                    MinimumHeightRequest="36"
+        <!-- Filtry, układ listy i ćwiczenia -->
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,14,16,16" Spacing="16">
+                <!-- Pasek filtrowania po partii ciała -->
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Filtruj według partii ciała" Style="{StaticResource FieldLabel}" />
+                    <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                        <HorizontalStackLayout BindableLayout.ItemsSource="{Binding FilterChips}" Spacing="8">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ExerciseFilterChip">
+                                    <Border BackgroundColor="{Binding BackgroundColor}"
+                                            Stroke="{Binding BorderBrush}"
+                                            StrokeThickness="1"
+                                            StrokeShape="RoundRectangle 6"
+                                            Padding="12,8"
+                                            MinimumHeightRequest="38">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnFilterChipTapped" />
+                                        </Border.GestureRecognizers>
+                                        <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
+                                            <Ellipse WidthRequest="6"
+                                                     HeightRequest="6"
+                                                     Fill="{Binding AccentBrush}"
+                                                     VerticalOptions="Center"
+                                                     IsVisible="{Binding ShowDot}" />
+                                            <Label Text="{Binding DisplayText}"
+                                                   TextColor="{Binding TextColor}"
+                                                   FontFamily="OpenSansSemibold"
+                                                   FontSize="12"
+                                                   VerticalOptions="Center" />
+                                        </HorizontalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </HorizontalStackLayout>
+                    </ScrollView>
+                </VerticalStackLayout>
+
+                <!-- Wybór układu / sortowania listy -->
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Układ listy" Style="{StaticResource FieldLabel}" />
+                    <Border BackgroundColor="{StaticResource BgSurface}"
+                            Stroke="{StaticResource BorderHairlineBrush}"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 7"
+                            Padding="3">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="3">
+                            <Button Grid.Column="0"
+                                    Text="Według partii ciała"
+                                    BackgroundColor="{Binding SortByGroupBg}"
+                                    TextColor="{Binding SortByGroupText}"
+                                    BorderWidth="0"
+                                    CornerRadius="6"
                                     FontSize="12"
-                                    Clicked="OnEditClicked" />
-                            <Button Grid.Column="3"
-                                    Text="Usuń"
-                                    Style="{StaticResource DangerButton}"
-                                    Padding="10,6"
-                                    MinimumHeightRequest="36"
+                                    Padding="8,8"
+                                    MinimumHeightRequest="40"
+                                    Command="{Binding SelectSortByMuscleGroupCommand}" />
+                            <Button Grid.Column="1"
+                                    Text="Alfabetycznie (A–Z)"
+                                    BackgroundColor="{Binding SortAlphabeticalBg}"
+                                    TextColor="{Binding SortAlphabeticalText}"
+                                    BorderWidth="0"
+                                    CornerRadius="6"
                                     FontSize="12"
-                                    Clicked="OnDeleteClicked" />
+                                    Padding="8,8"
+                                    MinimumHeightRequest="40"
+                                    Command="{Binding SelectSortAlphabeticalCommand}" />
                         </Grid>
                     </Border>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
+                </VerticalStackLayout>
 
-        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <!-- Stan pusty: brak ćwiczeń w bazie -->
+                <Border Style="{StaticResource SectionCardBorder}" IsVisible="{Binding IsEmpty}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Brak zapisanych ćwiczeń" FontFamily="OpenSansSemibold" TextColor="{StaticResource TextPrimary}" />
+                        <Label Text="Dodaj pierwsze ćwiczenie przyciskiem poniżej albo wpisz je podczas tworzenia planu." Style="{StaticResource HintLabel}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Stan pusty: wybrana kategoria bez ćwiczeń -->
+                <Border Style="{StaticResource SectionCardBorder}" IsVisible="{Binding IsFilterEmpty}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="{Binding EmptyFilterMessage}" FontFamily="OpenSansSemibold" TextColor="{StaticResource TextPrimary}" />
+                        <Label Text="Możesz wyświetlić wszystkie zapisane ćwiczenia albo dodać nowe do tej kategorii." Style="{StaticResource HintLabel}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <Button Grid.Column="0"
+                                    Text="Pokaż wszystkie"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding ShowAllCategoriesCommand}" />
+                            <Button Grid.Column="1"
+                                    Text="Dodaj do tej partii"
+                                    Style="{StaticResource PrimaryButton}"
+                                    FontSize="12"
+                                    Command="{Binding StartAddCommand}" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Widok pogrupowany według partii ciała -->
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding GroupedExercises}"
+                                     Spacing="16"
+                                     IsVisible="{Binding ShowGroupedList}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ExerciseGroupSection">
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" VerticalOptions="Center" Margin="2,0">
+                                    <Ellipse Grid.Column="0" WidthRequest="7" HeightRequest="7" Fill="{Binding AccentBrush}" VerticalOptions="Center" />
+                                    <Label Grid.Column="1" Text="{Binding Title}" Style="{StaticResource SectionTitleLabel}" TextColor="{StaticResource TextPrimary}" />
+                                    <Label Grid.Column="2" Text="{Binding CountText}" Style="{StaticResource MonoLabel}" FontSize="11" TextColor="{StaticResource TextMuted}" />
+                                </Grid>
+
+                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Items}" Spacing="8">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ExerciseListItem">
+                                            <Border Style="{StaticResource SectionCardBorder}" Padding="14,12">
+                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" VerticalOptions="Center">
+                                                    <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                                        <Label Text="{Binding Name}"
+                                                               FontFamily="OpenSansSemibold"
+                                                               TextColor="{StaticResource TextPrimary}" />
+                                                        <Label Text="{Binding Notes}"
+                                                               Style="{StaticResource HintLabel}"
+                                                               IsVisible="{Binding HasNotes}"
+                                                               LineBreakMode="TailTruncation" />
+                                                    </VerticalStackLayout>
+                                                    <Button Grid.Column="1"
+                                                            Text="Edytuj"
+                                                            Style="{StaticResource SecondaryButton}"
+                                                            Padding="10,6"
+                                                            MinimumHeightRequest="40"
+                                                            FontSize="12"
+                                                            Clicked="OnEditClicked" />
+                                                    <Button Grid.Column="2"
+                                                            Text="Usuń"
+                                                            Style="{StaticResource DangerButton}"
+                                                            Padding="10,6"
+                                                            MinimumHeightRequest="40"
+                                                            FontSize="12"
+                                                            Clicked="OnDeleteClicked" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <!-- Widok płaski: alfabetycznie A–Z -->
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Exercises}"
+                                     Spacing="8"
+                                     IsVisible="{Binding ShowAlphabeticalList}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ExerciseListItem">
+                            <Border Style="{StaticResource SectionCardBorder}" Padding="14,12">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" VerticalOptions="Center">
+                                    <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentBrush}" VerticalOptions="Center" />
+                                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                        <Label Text="{Binding Name}"
+                                               FontFamily="OpenSansSemibold"
+                                               TextColor="{StaticResource TextPrimary}" />
+                                        <Label Text="{Binding MuscleGroupName}" Style="{StaticResource HintLabel}" />
+                                        <Label Text="{Binding Notes}"
+                                               Style="{StaticResource HintLabel}"
+                                               IsVisible="{Binding HasNotes}"
+                                               LineBreakMode="TailTruncation" />
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="2"
+                                            Text="Edytuj"
+                                            Style="{StaticResource SecondaryButton}"
+                                            Padding="10,6"
+                                            MinimumHeightRequest="40"
+                                            FontSize="12"
+                                            Clicked="OnEditClicked" />
+                                    <Button Grid.Column="3"
+                                            Text="Usuń"
+                                            Style="{StaticResource DangerButton}"
+                                            Padding="10,6"
+                                            MinimumHeightRequest="40"
+                                            FontSize="12"
+                                            Clicked="OnDeleteClicked" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Grid Grid.Row="2" Padding="16,8,16,16" ColumnDefinitions="*,Auto" ColumnSpacing="10">
             <Button Grid.Column="0"
                     Text="Nowe ćwiczenie"
+                    Style="{StaticResource PrimaryButton}"
                     Command="{Binding StartAddCommand}" />
             <Button Grid.Column="1"
                     Text="Usuń nieużywane"

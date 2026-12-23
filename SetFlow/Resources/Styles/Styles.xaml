@@ -165,6 +165,77 @@
         <Setter Property="MinimumHeightRequest" Value="44" />
     </Style>
 
+    <!-- Przyciski ikonowe (U1: zawsze dodawać SemanticProperties.Description i ToolTipProperties.Text) -->
+    <Style TargetType="Border" x:Key="IconButtonNeutral">
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 8" />
+        <Setter Property="WidthRequest" Value="42" />
+        <Setter Property="HeightRequest" Value="42" />
+        <Setter Property="MinimumWidthRequest" Value="40" />
+        <Setter Property="MinimumHeightRequest" Value="40" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+
+    <Style TargetType="Border" x:Key="IconButtonNeutralActive">
+        <Setter Property="BackgroundColor" Value="{StaticResource BgElevated}" />
+        <Setter Property="Stroke" Value="{StaticResource BorderHairlineBrush}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 8" />
+        <Setter Property="WidthRequest" Value="42" />
+        <Setter Property="HeightRequest" Value="42" />
+        <Setter Property="MinimumWidthRequest" Value="40" />
+        <Setter Property="MinimumHeightRequest" Value="40" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+
+    <Style TargetType="Border" x:Key="IconButtonDanger">
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 8" />
+        <Setter Property="WidthRequest" Value="42" />
+        <Setter Property="HeightRequest" Value="42" />
+        <Setter Property="MinimumWidthRequest" Value="40" />
+        <Setter Property="MinimumHeightRequest" Value="40" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+
+    <Style TargetType="Border" x:Key="IconButtonPrimary">
+        <Setter Property="BackgroundColor" Value="{StaticResource PrimaryActionBg}" />
+        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 8" />
+        <Setter Property="WidthRequest" Value="42" />
+        <Setter Property="HeightRequest" Value="42" />
+        <Setter Property="MinimumWidthRequest" Value="40" />
+        <Setter Property="MinimumHeightRequest" Value="40" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+
+    <Style TargetType="Path" x:Key="IconPath">
+        <Setter Property="Stroke" Value="{StaticResource TextSecondaryBrush}" />
+        <Setter Property="Fill" Value="Transparent" />
+        <Setter Property="StrokeThickness" Value="1.75" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+        <Setter Property="StrokeLineJoin" Value="Round" />
+        <Setter Property="Aspect" Value="Uniform" />
+        <Setter Property="WidthRequest" Value="19" />
+        <Setter Property="HeightRequest" Value="19" />
+        <Setter Property="HorizontalOptions" Value="Center" />
+        <Setter Property="VerticalOptions" Value="Center" />
+    </Style>
+
+    <Style TargetType="Path" x:Key="IconPathPrimary" BasedOn="{StaticResource IconPath}">
+        <Setter Property="Stroke" Value="{StaticResource TextPrimaryBrush}" />
+    </Style>
+
+    <Style TargetType="Path" x:Key="IconPathDanger" BasedOn="{StaticResource IconPath}">
+        <Setter Property="Stroke" Value="{StaticResource AccentCoralBrush}" />
+    </Style>
+
+    <Style TargetType="Path" x:Key="IconPathOnPrimary" BasedOn="{StaticResource IconPath}">
+        <Setter Property="Stroke" Value="{StaticResource PrimaryActionTextBrush}" />
+    </Style>
+
     <!-- Pola tekstowe i numeryczne -->
     <Style TargetType="Entry">
         <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />

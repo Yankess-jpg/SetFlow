@@ -25,6 +25,12 @@ public partial class ExercisesPage : ContentPage
         }
     }
 
+    private void OnFilterChipTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: ExerciseFilterChip chip })
+            _viewModel.SelectFilterChipCommand.Execute(chip);
+    }
+
     private void OnEditClicked(object? sender, EventArgs e)
     {
         if (sender is BindableObject { BindingContext: ExerciseListItem item })

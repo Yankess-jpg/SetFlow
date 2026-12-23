@@ -53,7 +53,11 @@
     <SolidColorBrush x:Key="BorderHairlineBrush" Color="{StaticResource BorderHairline}" />
     <SolidColorBrush x:Key="GridLineBrush" Color="{StaticResource GridLine}" />
 
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimary}" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondary}" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMuted}" />
     <SolidColorBrush x:Key="PrimaryActionBgBrush" Color="{StaticResource PrimaryActionBg}" />
+    <SolidColorBrush x:Key="PrimaryActionTextBrush" Color="{StaticResource PrimaryActionText}" />
     <SolidColorBrush x:Key="AccentEmeraldBrush" Color="{StaticResource AccentEmerald}" />
     <SolidColorBrush x:Key="AccentAmberBrush" Color="{StaticResource AccentAmber}" />
     <SolidColorBrush x:Key="AccentVioletBrush" Color="{StaticResource AccentViolet}" />

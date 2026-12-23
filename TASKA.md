@@ -160,6 +160,141 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
 
 ---
 
+---
+
+## V2: Dopieszczenie DESIGN.md i nowe funkcje
+
+### Faza 5: Spójność wizualna i migracja danych
+
+#### - [ ] T13 — Dopieszczenie całego UI według `DESIGN.md`
+- **Tryb:** pojedynczo
+- **Zakres:**
+  - przejrzyj wszystkie istniejące widoki (`AppShell`, `WorkoutPage`, `PlansPage`, `PlanEditorPage`, `ExercisesPage`, `ProgressPage`, `SettingsPage`, `LineChartDrawable`) i doprowadź je do pełnej zgodności z `DESIGN.md` (odcienie grafitu `#0F0F10`/`#171719`/`#212124`, ramki `1px` `#2A2A2E`, brak cieni, monospace dla liczb i timera, cienkie ikony liniowe bez emoji),
+  - zweryfikuj spójność odstępów w proporcjach mobilnych (np. okno ~`420 × 860 px`) i kontrast na ciemnym ekranie,
+  - jeśli w `Resources/Fonts/` dodano czcionki TTF (np. Inter / JetBrains Mono), zarejestruj je w `MauiProgram.cs`; w przeciwnym razie zostaw czyste aliasy systemowe sans/monospace,
+  - zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
+- **Done gdy:** wszystkie ekrany z MVP wyglądają spójnie z `DESIGN.md`, a `dotnet build` przechodzi bez błędów.
+
+#### - [ ] T14 — Migracja SQLite V2 i rozszerzone modele
+- **Tryb:** pojedynczo
+- **Zakres:**
+  - rozszerz `WorkoutSetEntity` o opcjonalne `EffortValue` (`double?`, przechowuje RPE lub RIR) i `Note` (`string?`),
+  - dodaj `Note` (`string?`) do `WorkoutSessionEntity` oraz `ExerciseEntity` (notatka techniczna do ćwiczenia, jeśli jeszcze jej nie ma),
+  - dodaj nową encję `BodyMeasurementEntity` (`Id`, `MeasuredAtUtc`, `WeightKg`, `WaistCm`, `ChestCm`, `BicepCm`, `ThighCm`, `HipsCm`, `Note`),
+  - dodaj enum `EffortMode` (`Off`, `Rpe`, `Rir`) i DTO dla statystyk pomiarów oraz dni aktywności,
+  - wprowadź bezpieczną migrację schematu w `DatabaseService` (zachowanie istniejących danych z MVP) oraz CRUD dla `BodyMeasurementEntity`.
+- **Done gdy:** aplikacja uruchamia się na istniejącej bazie z MVP bez utraty danych i obsługuje zapis nowych pól oraz pomiarów ciała.
+
+---
+
+### Faza 6: RPE / RIR i notatki
+
+#### - [ ] T15 — Ustawienia trybu RPE / RIR i logika pomocnicza
+- **Tryb:** pojedynczo
+- **Zakres:**
+  - rozszerz `ISettingsService` / `SettingsService` o `EffortMode` (`Off` / `Rpe` / `Rir`) oraz `WeeklyWorkoutGoal` (domyślnie `3`),
+  - dodaj wybór trybu RPE/RIR i celu tygodniowego w `SettingsPage`,
+  - dodaj mały helper do walidacji/formatowania wartości (`RPE 6.0–10.0` co `0.5`, `RIR 0–5`) bez zależności od UI,
+  - zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
+- **Done gdy:** ustawienia przeżywają restart aplikacji i poprawnie formatują etykiety RPE/RIR.
+
+#### - [ ] T16 — RPE / RIR oraz notatki na `WorkoutPage`, `ExercisesPage` i w historii
+- **Tryb:** pojedynczo (po `T15`)
+- **Zakres:**
+  - na `WorkoutPage` (gdy tryb ≠ `Off`) dodaj kompaktowy wybór RPE/RIR przy serii oraz małą ikonę notatki dla pojedynczej serii i dla całego ćwiczenia (modal/inline bez rozpychania wiersza),
+  - dodaj pole notatki sesji przy kończeniu lub podglądzie treningu,
+  - rozszerz podpowiedź z poprzedniego treningu o ostatnie RPE/RIR i podgląd notatki ćwiczenia,
+  - pokaż RPE/RIR i notatki w podglądzie sesji w historii na `ProgressPage`,
+  - zachowaj estetykę z `DESIGN.md` (dyskretne odznaki i ikony liniowe),
+  - zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
+- **Done gdy:** notatki i RPE/RIR zapisują się w SQLite, wracają po wznowieniu sesji i widać je przy kolejnym treningu oraz w historii.
+
+---
+
+### Faza 7: Pomiary ciała i wykresy
+
+#### - [ ] T17 — Kalkulator pomiarów ciała (`BodyMetricsCalculator`)
+- **Tryb:** `Swarm V2-A` (`@bodycalc`) lub pojedynczo
+- **Zakres:**
+  - utwórz czystą klasę `BodyMetricsCalculator` (oddzieloną od UI) liczącą serię punktów dla wybranej metryki i zakresu (`1M` / `3M` / `6M` / `Rok` / `Wszystko`),
+  - wyliczaj ostatnią wartość, deltę vs poprzedni pomiar oraz deltę w wybranym okresie,
+  - dodaj obsługę pustych wartości (np. pomiar samej wagi bez obwodów nie psuje wykresu obwodów).
+- **Done gdy:** kalkulator nie zależy od UI i jest gotowy pod testy jednostkowe.
+
+#### - [ ] T18 — Widok pomiarów ciała (sekcja `Pomiary` w `Progres`)
+- **Tryb:** `Swarm V2-B` (`@bodyui`) lub pojedynczo (po `T17`)
+- **Zakres:**
+  - dodaj przełącznik segmentowy w `ProgressPage` (`Ćwiczenia` | `Aktywność` | `Pomiary`) — zachowaj 4 główne zakładki w `AppShell`,
+  - zbuduj widok `Pomiary`: wybór metryki (waga, pas, klatka, biceps, udo, biodra), przełącznik zakresu (`1M`/`3M`/`6M`/`Rok`/`Wszystko`), karta KPI z ostatnim pomiarem i deltą, wykres na istniejącym `LineChartDrawable`, lista wpisów z edycją i usuwaniem (z potwierdzeniem),
+  - szybki formularz dodawania wpisu z akceptacją przecinka i kropki,
+  - trzymaj styl `DESIGN.md` i zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
+- **Done gdy:** można dodać, edytować i usunąć pomiary oraz zobaczyć płynny wykres dla każdej metryki.
+
+---
+
+### Faza 8: Kalendarz treningów, serie i mapa aktywności
+
+#### - [ ] T19 — Kalkulator aktywności i serii (`ActivityCalendarCalculator`)
+- **Tryb:** `Swarm V2-A` (`@activitycalc`) lub pojedynczo
+- **Zakres:**
+  - utwórz czystą klasę `ActivityCalendarCalculator` (oddzieloną od UI) grupującą ukończone sesje po lokalnej dacie,
+  - wyznaczaj poziom intensywności dnia (`0–4`) na podstawie liczby serii roboczych (bez rozgrzewkowych),
+  - licz: bieżącą i najdłuższą serię aktywnych dni, bieżącą serię tygodniową względem `WeeklyWorkoutGoal` (tygodnie liczone poniedziałek–niedziela) oraz liczbę treningów w bieżącym miesiącu,
+  - przygotuj strukturę danych dla siatki ostatnich `12–16` tygodni oraz siatki wybranego miesiąca.
+- **Done gdy:** kalkulator poprawnie obsługuje strefę czasową użytkownika, puste dni i granicę roku/miesiąca.
+
+#### - [ ] T20 — `ActivityHeatmapDrawable` + sekcja `Aktywność` w `Progres`
+- **Tryb:** `Swarm V2-B` (`@activityui`) lub pojedynczo (po `T19`)
+- **Zakres:**
+  - utwórz `Controls/ActivityHeatmapDrawable.cs` (`GraphicsView` / `IDrawable`) rysujący mapę aktywności zgodnie z `DESIGN.md` (stonowana skala `#171719` → `#34D399`, bez ramek siatki),
+  - w sekcji `Aktywność` dodaj karty KPI (seria dni, seria tygodniowa vs cel, treningi w miesiącu), mapę aktywności oraz widok miesiąca z przełączaniem `< / >`,
+  - obsłuż kliknięcie/wybór dnia z wyświetleniem krótkiego podsumowania treningów z tego dnia i przejściem do szczegółów sesji,
+  - zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
+- **Done gdy:** po ukończeniu treningów w różnych dniach mapa i kalendarz poprawnie kolorują dni i pokazują szczegóły sesji.
+
+---
+
+### Faza 9: Dźwięk i powiadomienia timera w tle
+
+#### - [ ] T21 — `ILocalNotificationService` (Android + iOS + bezpieczny stub dla Windows)
+- **Tryb:** pojedynczo
+- **Zakres:**
+  - zdefiniuj `ILocalNotificationService` (`RequestPermissionAsync`, `ScheduleRestFinishedAsync(DateTimeOffset triggerAtUtc, string title, string body, bool playSound, bool vibrate)`, `CancelRestFinishedAsync`),
+  - zaimplementuj natywną obsługę na **Androidzie** (uprawnienie `POST_NOTIFICATIONS` w manifeście i zapytanie runtime dla Android 13+, kanał powiadomień o wysokim priorytecie z dźwiękiem/wibracją, planowanie i anulowanie po stałym ID),
+  - zaimplementuj natywną obsługę na **iOS** (`UNUserNotificationCenter` — zgoda, planowanie z dźwiękiem i anulowanie),
+  - dodaj prosty no-op / toastowy stub na Windowsie, żeby projekt dalej budował się bez błędów na desktopie.
+- **Done gdy:** projekt kompiluje się na target Android (oraz Windows, jeśli używasz go do podglądu), a kod Android/iOS obsługuje zaplanowanie i anulowanie powiadomienia.
+
+#### - [ ] T22 — Integracja dźwięku i powiadomień z `RestTimerService` + Ustawienia
+- **Tryb:** pojedynczo (po `T21`)
+- **Zakres:**
+  - podepnij `ILocalNotificationService` do `RestTimerService`: planowanie na `targetEndTimeUtc` przy starcie/wznowieniu/zmianie czasu (`-15 s`, `+30 s`), anulowanie przy `Pomiń` / `Pauza` / zakończeniu sesji / powrocie na pierwszy plan po końcu odliczania,
+  - dodaj w `SettingsService` i `SettingsPage` przełączniki: **Dźwięk po przerwie** i **Powiadomienie w tle** (oraz obsługę braku zgody na powiadomienia z czytelnym komunikatem),
+  - zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
+- **Done gdy:** po odhaczeniu serii i zablokowaniu ekranu na telefonie Android/iOS przychodzi powiadomienie z dźwiękiem po zakończeniu przerwy, a `Pomiń` anuluje je poprawnie.
+
+---
+
+### Faza 10: Kopia zapasowa V2, testy i audyt końcowy
+
+#### - [ ] T23 — `BackupService` V2 (JSON `v2` + kompatybilność z `v1` + CSV pomiarów)
+- **Tryb:** pojedynczo
+- **Zakres:**
+  - podnieś format eksportu JSON do `schemaVersion: 2` (uwzględniając `EffortValue`, notatki ćwiczeń/serii/sesji oraz tabelę `BodyMeasurementEntity`),
+  - zachowaj bezpieczny import starszych kopii z MVP (`schemaVersion` brak lub `1`) bez błędów i duplikatów,
+  - dodaj przycisk **Eksportuj pomiary (CSV)** obok eksportu treningów w `SettingsPage`,
+  - zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
+- **Done gdy:** zarówno kopia `v1`, jak i `v2` importują się poprawnie bez duplikatów i bez utraty danych.
+
+#### - [ ] T24 — Testy jednostkowe (`xUnit`), stany puste i finalny przegląd
+- **Tryb:** pojedynczo
+- **Zakres:**
+  - dodaj testy jednostkowe `xUnit` dla: `BodyMetricsCalculator`, `ActivityCalendarCalculator` (serie dni, serie tygodniowe, przejście miesiąca/roku, puste dni), helpera RPE/RIR oraz importu JSON `v1` → `v2`,
+  - sprawdź stany puste (*empty states*) nowych sekcji (`Pomiary`, `Aktywność`, brak notatki),
+  - zweryfikuj spójność `DESIGN.md` i zasad `noAI`, uruchom `dotnet build` (target Android/Windows) oraz `dotnet test`.
+- **Done gdy:** wszystkie testy i buildy przechodzą, a nowe ekrany działają czysto przy pustej bazie.
+
+
 ## Instrukcja pracy w Antigravity
 
 Szablon promptu dla pojedynczego tasku:

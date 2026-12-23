@@ -179,4 +179,37 @@ public partial class ExercisesViewModel : ObservableObject
             _isBusy = false;
         }
     }
+
+    [RelayCommand]
+    private async Task DeleteUnusedExercisesAsync()
+    {
+        if (_isBusy || Shell.Current is null)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            var confirmed = await Shell.Current.DisplayAlertAsync(
+                "Usuń nieużywane ćwiczenia",
+                "Usunąć wszystkie ćwiczenia, które nie występują w żadnym planie ani treningu?",
+                "Usuń nieużywane",
+                "Anuluj");
+
+            if (!confirmed)
+                return;
+
+            var deleted = await _database.DeleteUnusedExercisesAsync();
+            await LoadAsync();
+
+            var message = deleted == 0
+                ? "Nie było nieużywanych ćwiczeń do usunięcia."
+                : $"Usunięto nieużywane ćwiczenia: {deleted}.";
+
+            await Shell.Current.DisplayAlertAsync("Gotowe", message, "OK");
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
 }

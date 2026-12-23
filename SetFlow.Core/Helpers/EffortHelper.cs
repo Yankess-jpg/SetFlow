@@ -54,8 +54,8 @@ public static class EffortHelper
         var num = value.Value.ToString("0.#", PolishCulture);
         return mode switch
         {
-            EffortMode.Rpe => $"RPE {num}",
-            EffortMode.Rir => $"RIR {num}",
+            EffortMode.Rpe => $"Trudność: {num}",
+            EffortMode.Rir => $"Zapas: {num}",
             _ => string.Empty
         };
     }
@@ -75,8 +75,8 @@ public static class EffortHelper
 
     public static string GetModeLabel(EffortMode mode) => mode switch
     {
-        EffortMode.Rpe => "RPE (6–10)",
-        EffortMode.Rir => "RIR (0–5)",
+        EffortMode.Rpe => "Trudność serii (skala 6–10)",
+        EffortMode.Rir => "Zapas powtórzeń (ile jeszcze w zapasie)",
         _ => "Wyłączony"
     };
 }

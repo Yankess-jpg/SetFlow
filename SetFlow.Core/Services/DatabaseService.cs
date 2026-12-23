@@ -71,7 +71,7 @@ public sealed class DatabaseService : IDatabaseService
                 {
                     Id = MetadataRowId,
                     SchemaVersion = CurrentSchemaVersion,
-                    SeedCompleted = false
+                    SeedCompleted = true
                 };
                 await _db.InsertAsync(metadata).ConfigureAwait(false);
             }
@@ -83,29 +83,6 @@ public sealed class DatabaseService : IDatabaseService
                     EnsureColumnExists(conn, "WorkoutSets", "EffortMode", "INTEGER");
                     EnsureColumnExists(conn, "WorkoutSets", "Note", "TEXT");
 
-                    metadata.SchemaVersion = CurrentSchemaVersion;
-                    conn.Update(metadata);
-                }).ConfigureAwait(false);
-            }
-
-            if (!metadata.SeedCompleted)
-            {
-                await _db.RunInTransactionAsync(conn =>
-                {
-                    var existingKeys = conn.Table<ExerciseEntity>()
-                        .Where(e => e.SeedKey != null)
-                        .Select(e => e.SeedKey!)
-                        .ToHashSet(StringComparer.Ordinal);
-
-                    foreach (var exercise in ExerciseSeedData.CreateDefaultExercises())
-                    {
-                        if (exercise.SeedKey is not null && existingKeys.Contains(exercise.SeedKey))
-                            continue;
-
-                        conn.Insert(exercise);
-                    }
-
-                    metadata.SeedCompleted = true;
                     metadata.SchemaVersion = CurrentSchemaVersion;
                     conn.Update(metadata);
                 }).ConfigureAwait(false);
@@ -134,6 +111,72 @@ public sealed class DatabaseService : IDatabaseService
     {
         await InitializeAsync().ConfigureAwait(false);
         return await _db.FindAsync<ExerciseEntity>(id).ConfigureAwait(false);
+    }
+
+    public async Task<ExerciseEntity> GetOrCreateExerciseAsync(string name, MuscleGroup muscleGroup)
+    {
+        var normalized = name?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(normalized))
+            throw new ArgumentException("Podaj nazwę ćwiczenia.", nameof(name));
+
+        await InitializeAsync().ConfigureAwait(false);
+
+        ExerciseEntity? result = null;
+        await _db.RunInTransactionAsync(conn =>
+        {
+            var existing = conn.Table<ExerciseEntity>()
+                .ToList()
+                .FirstOrDefault(e => string.Equals(e.Name.Trim(), normalized, StringComparison.OrdinalIgnoreCase));
+
+            if (existing is not null)
+            {
+                if (existing.IsArchived)
+                {
+                    existing.IsArchived = false;
+                    conn.Update(existing);
+                }
+
+                result = existing;
+                return;
+            }
+
+            var created = new ExerciseEntity
+            {
+                Name = normalized,
+                MuscleGroup = muscleGroup,
+                IsArchived = false
+            };
+            conn.Insert(created);
+            result = created;
+        }).ConfigureAwait(false);
+
+        return result!;
+    }
+
+    public async Task<int> DeleteUnusedExercisesAsync()
+    {
+        await InitializeAsync().ConfigureAwait(false);
+
+        var deletedCount = 0;
+        await _db.RunInTransactionAsync(conn =>
+        {
+            var usedInPlans = conn.Table<PlanExerciseEntity>().Select(p => p.ExerciseId);
+            var usedInSets = conn.Table<WorkoutSetEntity>().Select(s => s.ExerciseId);
+            var usedIds = usedInPlans.Concat(usedInSets).ToHashSet();
+
+            var unused = conn.Table<ExerciseEntity>()
+                .ToList()
+                .Where(e => !usedIds.Contains(e.Id))
+                .ToList();
+
+            foreach (var exercise in unused)
+            {
+                conn.Delete<ExerciseEntity>(exercise.Id);
+                deletedCount++;
+            }
+        }).ConfigureAwait(false);
+
+        return deletedCount;
     }
 
     public async Task<int> SaveExerciseAsync(ExerciseEntity exercise)

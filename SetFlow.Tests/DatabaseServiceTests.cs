@@ -31,23 +31,92 @@ public sealed class DatabaseServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task InitializeAsync_FreshDb_SeedsDefaultExercisesOnce()
+    public async Task InitializeAsync_FreshDb_StartsWithEmptyExercises()
     {
         var db = new DatabaseService(_dbPath);
         await db.InitializeAsync();
 
-        var exercises = await db.GetExercisesAsync();
-        Assert.True(exercises.Count >= 20);
-
-        // Usuń jedno ćwiczenie i zainicjuj ponownie — seed nie powinien się powtórzyć
-        var first = exercises[0];
-        await db.DeleteExerciseAsync(first.Id);
+        var exercises = await db.GetExercisesAsync(includeArchived: true);
+        Assert.Empty(exercises);
 
         var reopened = new DatabaseService(_dbPath);
         await reopened.InitializeAsync();
-        var afterRestart = await reopened.GetExercisesAsync();
+        Assert.Empty(await reopened.GetExercisesAsync(includeArchived: true));
+    }
 
-        Assert.Equal(exercises.Count - 1, afterRestart.Count);
+    [Fact]
+    public async Task GetOrCreateExerciseAsync_DeduplicatesAndUnarchives()
+    {
+        var db = new DatabaseService(_dbPath);
+        await db.InitializeAsync();
+
+        var first = await db.GetOrCreateExerciseAsync("  Przysiad ze sztangą ", MuscleGroup.Legs);
+        var second = await db.GetOrCreateExerciseAsync("przysiad ze sztangą", MuscleGroup.Chest);
+
+        Assert.Equal(first.Id, second.Id);
+        Assert.Equal("Przysiad ze sztangą", second.Name);
+        Assert.Single(await db.GetExercisesAsync());
+
+        // Zarchiwizowane ćwiczenie ma zostać przywrócone przy ponownym dodaniu
+        first.IsArchived = true;
+        await db.SaveExerciseAsync(first);
+        Assert.Empty(await db.GetExercisesAsync());
+
+        var restored = await db.GetOrCreateExerciseAsync("PRZYSIAD ZE SZTANGĄ", MuscleGroup.Legs);
+        Assert.Equal(first.Id, restored.Id);
+        Assert.False(restored.IsArchived);
+        Assert.Single(await db.GetExercisesAsync());
+    }
+
+    [Fact]
+    public async Task DeleteUnusedExercisesAsync_KeepsUsedExercises()
+    {
+        var db = new DatabaseService(_dbPath);
+        await db.InitializeAsync();
+
+        var used = await db.GetOrCreateExerciseAsync("Wyciskanie", MuscleGroup.Chest);
+        _ = await db.GetOrCreateExerciseAsync("Nieużywane", MuscleGroup.Back);
+
+        var session = await db.StartSessionAsync(null, DateTimeOffset.UtcNow);
+        await db.SaveSetAsync(new WorkoutSetEntity { SessionId = session.Id, ExerciseId = used.Id, ExerciseOrder = 0, SetOrder = 0, WeightKg = 60, Reps = 8, IsCompleted = true });
+
+        var deleted = await db.DeleteUnusedExercisesAsync();
+        Assert.Equal(1, deleted);
+        Assert.Equal(used.Id, Assert.Single(await db.GetExercisesAsync()).Id);
+    }
+
+    [Fact]
+    public async Task GetOrCreateExerciseAsync_EmptyName_Throws()
+    {
+        var db = new DatabaseService(_dbPath);
+        await db.InitializeAsync();
+
+        await Assert.ThrowsAsync<ArgumentException>(() => db.GetOrCreateExerciseAsync("   ", MuscleGroup.Chest));
+    }
+
+    [Fact]
+    public async Task BackupRoundTrip_CompletelyEmptyDatabase_SucceedsWithoutSeededExercises()
+    {
+        var db = new DatabaseService(_dbPath);
+        await db.InitializeAsync();
+
+        var now = new DateTimeOffset(2026, 12, 23, 22, 0, 0, TimeSpan.Zero);
+        var exported = await db.ExportBackupAsync("2.0.0", now);
+
+        Assert.Empty(exported.Exercises);
+        Assert.Empty(exported.Plans);
+        Assert.Empty(exported.Sessions);
+        Assert.Empty(exported.Sets);
+        Assert.Empty(exported.BodyMeasurements);
+
+        var json = BackupSerializer.SerializeJson(exported);
+        var parsed = BackupSerializer.DeserializeAndValidateJson(json);
+
+        await db.ReplaceAllDataAsync(parsed);
+        Assert.Empty(await db.GetExercisesAsync(includeArchived: true));
+        Assert.Empty(await db.GetPlansAsync());
+        Assert.Empty(await db.GetCompletedSessionsAsync());
+        Assert.Empty(await db.GetBodyMeasurementsAsync());
     }
 
     [Fact]
@@ -77,7 +146,7 @@ public sealed class DatabaseServiceTests : IDisposable
         var db = new DatabaseService(_dbPath);
         await db.InitializeAsync();
 
-        var ex = (await db.GetExercisesAsync())[0];
+        var ex = await db.GetOrCreateExerciseAsync("Wyciskanie", MuscleGroup.Chest);
         var s1 = await db.StartSessionAsync(null, DateTimeOffset.UtcNow, abandonExisting: true);
         await db.SaveSetAsync(new WorkoutSetEntity { SessionId = s1.Id, ExerciseId = ex.Id, ExerciseOrder = 0, SetOrder = 0, WeightKg = 60, Reps = 10, IsCompleted = true });
         await db.CompleteSessionAsync(s1.Id, DateTimeOffset.UtcNow);

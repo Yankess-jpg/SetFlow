@@ -50,6 +50,36 @@
         <Setter Property="Padding" Value="8,4" />
     </Style>
 
+    <!-- Style V2.1: karty sekcji i ramki pól formularza (DESIGN.md sekcja 6) -->
+    <Style TargetType="Border" x:Key="SectionCardBorder">
+        <Setter Property="BackgroundColor" Value="{StaticResource BgSurface}" />
+        <Setter Property="Stroke" Value="{StaticResource BorderHairlineBrush}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 10" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+
+    <Style TargetType="Border" x:Key="InputContainerBorder">
+        <Setter Property="BackgroundColor" Value="{StaticResource BgElevated}" />
+        <Setter Property="Stroke" Value="{StaticResource BorderHairlineBrush}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 7" />
+        <Setter Property="Padding" Value="10,0" />
+    </Style>
+
+    <Style TargetType="VerticalStackLayout" x:Key="PageSectionsLayout">
+        <Setter Property="Padding" Value="16,24,16,24" />
+        <Setter Property="Spacing" Value="20" />
+    </Style>
+
+    <Style TargetType="VerticalStackLayout" x:Key="SectionStackLayout">
+        <Setter Property="Spacing" Value="10" />
+    </Style>
+
+    <Style TargetType="VerticalStackLayout" x:Key="FormFieldLayout">
+        <Setter Property="Spacing" Value="6" />
+    </Style>
+
     <Style TargetType="BoxView" x:Key="HairlineSeparator">
         <Setter Property="HeightRequest" Value="1" />
         <Setter Property="BackgroundColor" Value="{StaticResource BorderHairline}" />
@@ -87,6 +117,18 @@
         </Setter>
     </Style>
 
+    <Style TargetType="Button" x:Key="PrimaryButton">
+        <Setter Property="TextColor" Value="{StaticResource PrimaryActionText}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource PrimaryActionBg}" />
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="BorderWidth" Value="0" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="Padding" Value="16,12" />
+        <Setter Property="MinimumHeightRequest" Value="46" />
+        <Setter Property="MinimumWidthRequest" Value="46" />
+    </Style>
+
     <Style TargetType="Button" x:Key="SecondaryButton">
         <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
         <Setter Property="BackgroundColor" Value="{StaticResource BgElevated}" />
@@ -96,6 +138,18 @@
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Padding" Value="14,10" />
+        <Setter Property="MinimumHeightRequest" Value="44" />
+    </Style>
+
+    <Style TargetType="Button" x:Key="ChipActionButton">
+        <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource BgElevated}" />
+        <Setter Property="BorderColor" Value="{StaticResource BorderHairline}" />
+        <Setter Property="BorderWidth" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Padding" Value="12,8" />
         <Setter Property="MinimumHeightRequest" Value="44" />
     </Style>
 
@@ -271,6 +325,31 @@
         <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
         <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <Style TargetType="Label" x:Key="SectionTitleLabel">
+        <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+
+    <Style TargetType="Label" x:Key="FieldLabel">
+        <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <Style TargetType="Label" x:Key="ColumnHeaderLabel">
+        <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="FontSize" Value="11" />
+    </Style>
+
+    <Style TargetType="Label" x:Key="HintLabel">
+        <Setter Property="TextColor" Value="{StaticResource TextMuted}" />
+        <Setter Property="FontFamily" Value="OpenSansRegular" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="LineBreakMode" Value="WordWrap" />
     </Style>
 
     <Style TargetType="Label" x:Key="KpiLabel">

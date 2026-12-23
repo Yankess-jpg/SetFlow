@@ -6,30 +6,39 @@
              x:DataType="vm:ExercisesViewModel"
              Shell.NavBarIsVisible="True"
              Shell.TabBarIsVisible="False"
-             Title="Ćwiczenia">
+             Title="Twoje ćwiczenia">
     <Grid RowDefinitions="Auto,*,Auto" Padding="16,12,16,16" RowSpacing="12">
         <!-- Formularz dodawania / edycji -->
         <Border Grid.Row="0"
-                Style="{StaticResource ElevatedCardBorder}"
+                Style="{StaticResource SectionCardBorder}"
                 IsVisible="{Binding IsFormVisible}">
-            <VerticalStackLayout Spacing="10">
-                <Label Text="{Binding FormTitle}" Style="{StaticResource SectionLabel}" TextColor="{StaticResource TextPrimary}" />
-                <Border Style="{StaticResource ChipBorder}" Padding="8,0" StrokeShape="RoundRectangle 7">
-                    <Entry Text="{Binding NameInput}"
-                           Placeholder="Nazwa ćwiczenia"
-                           BackgroundColor="Transparent" />
-                </Border>
-                <Border Style="{StaticResource ChipBorder}" Padding="8,0" StrokeShape="RoundRectangle 7">
-                    <Picker ItemsSource="{Binding MuscleGroupOptions}"
-                            ItemDisplayBinding="{Binding Label}"
-                            SelectedItem="{Binding SelectedMuscleGroup}"
-                            Title="Partia mięśniowa" />
-                </Border>
-                <Border Style="{StaticResource ChipBorder}" Padding="8,0" StrokeShape="RoundRectangle 7">
-                    <Entry Text="{Binding NotesInput}"
-                           Placeholder="Notatki (opcjonalnie)"
-                           BackgroundColor="Transparent" />
-                </Border>
+            <VerticalStackLayout Spacing="12">
+                <Label Text="{Binding FormTitle}" Style="{StaticResource SectionTitleLabel}" TextColor="{StaticResource TextPrimary}" />
+                <VerticalStackLayout Style="{StaticResource FormFieldLayout}">
+                    <Label Text="Nazwa ćwiczenia" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource InputContainerBorder}">
+                        <Entry Text="{Binding NameInput}"
+                               Placeholder="np. Przysiad ze sztangą"
+                               BackgroundColor="Transparent" />
+                    </Border>
+                </VerticalStackLayout>
+                <VerticalStackLayout Style="{StaticResource FormFieldLayout}">
+                    <Label Text="Partia mięśniowa" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource InputContainerBorder}">
+                        <Picker ItemsSource="{Binding MuscleGroupOptions}"
+                                ItemDisplayBinding="{Binding Label}"
+                                SelectedItem="{Binding SelectedMuscleGroup}"
+                                Title="Wybierz partię" />
+                    </Border>
+                </VerticalStackLayout>
+                <VerticalStackLayout Style="{StaticResource FormFieldLayout}">
+                    <Label Text="Notatki (opcjonalnie)" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource InputContainerBorder}">
+                        <Entry Text="{Binding NotesInput}"
+                               Placeholder="np. ustawienie chwytu lub ławki"
+                               BackgroundColor="Transparent" />
+                    </Border>
+                </VerticalStackLayout>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                     <Button Grid.Column="0"
                             Text="Anuluj"
@@ -37,6 +46,7 @@
                             Command="{Binding CancelFormCommand}" />
                     <Button Grid.Column="1"
                             Text="Zapisz"
+                            Style="{StaticResource PrimaryButton}"
                             Command="{Binding SaveExerciseCommand}" />
                 </Grid>
             </VerticalStackLayout>
@@ -49,8 +59,8 @@
             <CollectionView.EmptyView>
                 <Border Style="{StaticResource CardBorder}" VerticalOptions="Start">
                     <VerticalStackLayout Spacing="6">
-                        <Label Text="Brak ćwiczeń" FontFamily="OpenSansSemibold" TextColor="{StaticResource TextPrimary}" />
-                        <Label Text="Dodaj pierwsze ćwiczenie przyciskiem poniżej." Style="{StaticResource MutedLabel}" />
+                        <Label Text="Brak zapisanych ćwiczeń" FontFamily="OpenSansSemibold" TextColor="{StaticResource TextPrimary}" />
+                        <Label Text="Dodaj pierwsze ćwiczenie tutaj albo wpisz je podczas tworzenia planu." Style="{StaticResource MutedLabel}" />
                     </VerticalStackLayout>
                 </Border>
             </CollectionView.EmptyView>
@@ -92,8 +102,14 @@
             </CollectionView.ItemTemplate>
         </CollectionView>
 
-        <Button Grid.Row="2"
-                Text="Nowe ćwiczenie"
-                Command="{Binding StartAddCommand}" />
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <Button Grid.Column="0"
+                    Text="Nowe ćwiczenie"
+                    Command="{Binding StartAddCommand}" />
+            <Button Grid.Column="1"
+                    Text="Usuń nieużywane"
+                    Style="{StaticResource DangerButton}"
+                    Command="{Binding DeleteUnusedExercisesCommand}" />
+        </Grid>
     </Grid>
 </ContentPage>

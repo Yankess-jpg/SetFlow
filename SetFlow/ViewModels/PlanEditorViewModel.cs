@@ -29,7 +29,7 @@ public partial class PlanExerciseRowViewModel : ObservableObject
     private bool _canMoveDown;
 
     public string SetsText => $"{DefaultSets}";
-    public string RestText => $"{RestSeconds} s";
+    public string RestText => $"{RestSeconds} sek.";
 
     public PlanExerciseRowViewModel(
         int exerciseId,
@@ -71,18 +71,44 @@ public partial class PlanEditorViewModel : ObservableObject, IQueryAttributable
     private string _planNotes = string.Empty;
 
     [ObservableProperty]
-    private ExerciseEntity? _selectedExerciseToAdd;
+    private string _exerciseNameInput = string.Empty;
+
+    [ObservableProperty]
+    private MuscleGroupOption? _selectedNewExerciseMuscleGroup;
+
+    [ObservableProperty]
+    private bool _hasExerciseSuggestions;
 
     [ObservableProperty]
     private bool _hasNoSelectedExercises = true;
 
-    public ObservableCollection<ExerciseEntity> AvailableExercises { get; } = [];
+    private List<ExerciseEntity> _allActiveExercises = [];
+    public ObservableCollection<ExerciseEntity> ExerciseSuggestions { get; } = [];
+    public IReadOnlyList<MuscleGroupOption> MuscleGroupOptions => MuscleGroupUiHelper.AllOptions;
     public ObservableCollection<PlanExerciseRowViewModel> SelectedExercises { get; } = [];
 
     public PlanEditorViewModel(IDatabaseService database, ISettingsService settings)
     {
         _database = database;
         _settings = settings;
+        _selectedNewExerciseMuscleGroup = MuscleGroupOptions[0];
+    }
+
+    partial void OnExerciseNameInputChanged(string value) => RefreshExerciseSuggestions();
+
+    private void RefreshExerciseSuggestions()
+    {
+        ExerciseSuggestions.Clear();
+        var query = ExerciseNameInput.Trim();
+
+        IEnumerable<ExerciseEntity> matches = string.IsNullOrEmpty(query)
+            ? _allActiveExercises
+            : _allActiveExercises.Where(e => e.Name.Contains(query, StringComparison.OrdinalIgnoreCase));
+
+        foreach (var ex in matches.Take(6))
+            ExerciseSuggestions.Add(ex);
+
+        HasExerciseSuggestions = ExerciseSuggestions.Count > 0;
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
@@ -104,10 +130,8 @@ public partial class PlanEditorViewModel : ObservableObject, IQueryAttributable
     [RelayCommand]
     public async Task LoadAsync()
     {
-        var activeExercises = await _database.GetExercisesAsync(includeArchived: false);
-        AvailableExercises.Clear();
-        foreach (var ex in activeExercises)
-            AvailableExercises.Add(ex);
+        _allActiveExercises = await _database.GetExercisesAsync(includeArchived: false);
+        RefreshExerciseSuggestions();
 
         if (_loaded)
             return;
@@ -147,27 +171,63 @@ public partial class PlanEditorViewModel : ObservableObject, IQueryAttributable
     }
 
     [RelayCommand]
-    private async Task AddExerciseAsync()
+    private void SelectExerciseSuggestion(ExerciseEntity? exercise)
     {
-        if (SelectedExerciseToAdd is null)
+        if (exercise is null)
             return;
 
-        if (SelectedExercises.Any(x => x.ExerciseId == SelectedExerciseToAdd.Id))
+        ExerciseNameInput = exercise.Name;
+        SelectedNewExerciseMuscleGroup = MuscleGroupUiHelper.GetOption(exercise.MuscleGroup);
+    }
+
+    [RelayCommand]
+    private async Task AddExerciseAsync()
+    {
+        if (_isBusy)
+            return;
+
+        var trimmedName = ExerciseNameInput.Trim();
+        if (string.IsNullOrEmpty(trimmedName))
         {
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Ćwiczenie w planie", "To ćwiczenie jest już na liście.", "OK");
+                await Shell.Current.DisplayAlertAsync("Brak nazwy", "Wpisz nazwę ćwiczenia lub wybierz podpowiedź.", "OK");
             return;
         }
 
-        SelectedExercises.Add(new PlanExerciseRowViewModel(
-            SelectedExerciseToAdd.Id,
-            SelectedExerciseToAdd.Name,
-            SelectedExerciseToAdd.MuscleGroup,
-            defaultSets: 3,
-            restSeconds: _settings.DefaultRestSeconds));
+        _isBusy = true;
+        try
+        {
+            var group = SelectedNewExerciseMuscleGroup?.Value ?? MuscleGroup.Chest;
+            var exercise = await _database.GetOrCreateExerciseAsync(trimmedName, group);
 
-        SelectedExerciseToAdd = null;
-        UpdateOrderFlags();
+            if (_allActiveExercises.All(e => e.Id != exercise.Id))
+            {
+                _allActiveExercises.Add(exercise);
+                _allActiveExercises = _allActiveExercises.OrderBy(e => e.Name).ToList();
+            }
+
+            if (SelectedExercises.Any(x => x.ExerciseId == exercise.Id))
+            {
+                if (Shell.Current is not null)
+                    await Shell.Current.DisplayAlertAsync("Ćwiczenie w planie", "To ćwiczenie jest już na liście.", "OK");
+                return;
+            }
+
+            SelectedExercises.Add(new PlanExerciseRowViewModel(
+                exercise.Id,
+                exercise.Name,
+                exercise.MuscleGroup,
+                defaultSets: 3,
+                restSeconds: _settings.DefaultRestSeconds));
+
+            ExerciseNameInput = string.Empty;
+            RefreshExerciseSuggestions();
+            UpdateOrderFlags();
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     [RelayCommand]

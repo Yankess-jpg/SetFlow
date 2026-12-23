@@ -92,7 +92,7 @@ public class ProgressCalculatorTests
         Assert.Equal(2, hint.SessionId);
         Assert.Equal(80, hint.WeightKg);
         Assert.Equal(8, hint.Reps);
-        Assert.Equal("Ostatnio: 80 kg x 8", hint.DisplayText);
+        Assert.Equal("Ostatnio: 80 kg × 8", hint.DisplayText);
     }
 
     [Fact]

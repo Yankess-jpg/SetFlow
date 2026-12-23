@@ -35,9 +35,9 @@ public class EffortHelperTests
     [Fact]
     public void FormatBadgeAndIntensity_MatchDesignRules()
     {
-        Assert.Equal("RPE 8,5", EffortHelper.FormatBadge(EffortMode.Rpe, 8.5));
-        Assert.Equal("RPE 9", EffortHelper.FormatBadge(EffortMode.Rpe, 9.0));
-        Assert.Equal("RIR 1", EffortHelper.FormatBadge(EffortMode.Rir, 1.0));
+        Assert.Equal("Trudność: 8,5", EffortHelper.FormatBadge(EffortMode.Rpe, 8.5));
+        Assert.Equal("Trudność: 9", EffortHelper.FormatBadge(EffortMode.Rpe, 9.0));
+        Assert.Equal("Zapas: 1", EffortHelper.FormatBadge(EffortMode.Rir, 1.0));
         Assert.Equal(string.Empty, EffortHelper.FormatBadge(EffortMode.Off, 8.0));
 
         Assert.True(EffortHelper.IsHighIntensity(EffortMode.Rpe, 9.0));

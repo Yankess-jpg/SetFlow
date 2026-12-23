@@ -15,13 +15,13 @@
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                     <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="14,10">
                         <VerticalStackLayout Spacing="2">
-                            <Label Text="UKOŃCZONE SERIE" Style="{StaticResource KpiLabel}" />
+                            <Label Text="Zrobione serie" Style="{StaticResource FieldLabel}" />
                             <Label Text="{Binding CompletedSetsText}" Style="{StaticResource MonoLabel}" FontSize="22" FontAttributes="Bold" />
                         </VerticalStackLayout>
                     </Border>
                     <Border Grid.Column="1" Style="{StaticResource CardBorder}" Padding="14,10">
                         <VerticalStackLayout Spacing="2">
-                            <Label Text="OBJĘTOŚĆ" Style="{StaticResource KpiLabel}" />
+                            <Label Text="Łączny ciężar" Style="{StaticResource FieldLabel}" />
                             <Label Text="{Binding VolumeText}" Style="{StaticResource MonoLabel}" FontSize="22" FontAttributes="Bold" />
                         </VerticalStackLayout>
                     </Border>

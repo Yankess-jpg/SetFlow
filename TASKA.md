@@ -298,7 +298,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
 
 ## V2.1: Porządek w UI, czytelne oznaczenia, bez skrótów i własna baza ćwiczeń
 
-### - [ ] T25 — Standardy sekcji, etykiet i stylów (`DESIGN.md` + `Resources/Styles`)
+### - [x] T25 — Standardy sekcji, etykiet i stylów (`DESIGN.md` + `Resources/Styles`)
 - **Tryb:** pojedynczo
 - **Zakres:**
   - dodaj w `Resources/Styles` reużywalne style dla: nagłówków sekcji, podpisanych pól formularza (etykieta zawsze nad polem `Entry`), kart z większym oddechem (`padding 14–16`, odstępy między sekcjami `18–22`), jednego stylu CTA głównego oraz przycisków drugorzędnych/destrukcyjnych,
@@ -307,7 +307,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
   - zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
 - **Done gdy:** wspólne style są gotowe do użycia na wszystkich ekranach, a `dotnet build` przechodzi bez błędów.
 
-### - [ ] T26 — Usunięcie narzuconej bazy ćwiczeń i globalny zapis z edytora
+### - [x] T26 — Usunięcie narzuconej bazy ćwiczeń i globalny zapis z edytora
 - **Tryb:** pojedynczo
 - **Zakres:**
   - usuń automatyczne seedowanie domyślnych ćwiczeń przy pierwszym uruchomieniu w `DatabaseService` (bez kasowania danych u osób, które mają już zapisane treningi lub plany w SQLite),
@@ -319,7 +319,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
   - zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
 - **Done gdy:** świeża instalacja ma pustą bazę ćwiczeń, dodanie nowego ćwiczenia w edytorze planu zapisuje je globalnie i podpowiada je w kolejnym planie, a stare dane z migracji są nienaruszone.
 
-### - [ ] T27 — Porządki i oznaczenia na ekranie `Trening` (`WorkoutPage`)
+### - [x] T27 — Porządki i oznaczenia na ekranie `Trening` (`WorkoutPage`)
 - **Tryb:** pojedynczo (po `T25`, `T26`)
 - **Zakres:**
   - rozdziel dwa czytelne stany widoku: **Start treningu** (karta „Wznów trening” jeśli sesja trwa, prosta lista planów, wyraźny przycisk „Szybki trening”) oraz **Aktywny trening**,
@@ -331,7 +331,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
   - zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
 - **Done gdy:** na ekranie treningu od razu widać, co jest aktualnym krokiem, każda kolumna i przycisk są opisane pełnymi polskimi nazwami, a notatki nie zaśmiecają listy serii.
 
-### - [ ] T28 — Porządki na ekranach `Plany`, `PlanEditorPage` i `ExercisesPage`
+### - [x] T28 — Porządki na ekranach `Plany`, `PlanEditorPage` i `ExercisesPage`
 - **Tryb:** pojedynczo (po `T25`, `T26`)
 - **Zakres:**
   - `PlansPage`: wyraźny podział na dwie sekcje — **Twoje plany** (czyste karty z nazwą, liczbą ćwiczeń/serii i prostą akcją) oraz **Twoje ćwiczenia** (osobny wiersz/sekcja z licznikiem zapisanych ćwiczeń),
@@ -341,7 +341,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
   - zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
 - **Done gdy:** użytkownik bez instrukcji przechodzi od pustego stanu do zapisanego planu z własnymi ćwiczeniami.
 
-### - [ ] T29 — Porządki w `Progres` i `Ustawienia`
+### - [x] T29 — Porządki w `Progres` i `Ustawienia`
 - **Tryb:** pojedynczo (po `T25`)
 - **Zakres:**
   - `ProgressPage`: wyraźny przełącznik `Ćwiczenia` | `Aktywność` | `Pomiary` z odstępem pod spodem; każda podsekcja podzielona na osobne, podpisane karty (wykres osobno, kluczowe liczby osobno, historia sesji w osobnej sekcji z tytułem „Historia treningów”), pełne nazwy metryk i zakresów (`Największy ciężar`, `Maks na 1 powtórzenie`, `Łączny ciężar`, `Rekord życiowy`, `Dni z rzędu`, `Tygodnie z celem`, `Miesiąc` / `3 miesiące` / `6 miesięcy`) z krótką 1-linijkową podpowiedzią przy mniej oczywistych wynikach,
@@ -350,7 +350,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
   - zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
 - **Done gdy:** żaden z widoków `Progres` i `Ustawienia` nie przypomina ściśniętej ściany kontrolek, a etykiety jasno opisują każdą sekcję bez żargonu i skrótów.
 
-### - [ ] T30 — Testy, stany puste i weryfikacja builda
+### - [x] T30 — Testy, stany puste i weryfikacja builda
 - **Tryb:** pojedynczo
 - **Zakres:**
   - dopisz/zaktualizuj testy `xUnit` dla: braku seedu na starcie, `GetOrCreateExerciseAsync` (case-insensitive, `Trim`, bez duplikatów) oraz kompatybilności backupu JSON bez domyślnych ćwiczeń,
@@ -358,7 +358,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
   - uruchom `dotnet build` (Android/Windows) oraz `dotnet test`.
 - **Done gdy:** buildy i testy przechodzą, a cała aplikacja jest czytelna od pierwszego uruchomienia.
 
-### - [ ] T31 — Opcjonalny przegląd resztek skrótów w całym projekcie
+### - [x] T31 — Opcjonalny przegląd resztek skrótów w całym projekcie
 - **Tryb:** pojedynczo (jeśli robiłeś `T25`–`T29` wcześniej albo chcesz końcowego sprawdzenia)
 - **Zakres:**
   - przeszukaj `Views/`, `ViewModels/`, `Controls/` oraz helpery formatujące teksty (w tym wykresy i powiadomienia) i usuń ewentualne pozostałości skrótów: `PR`, `1RM`, `Szac.`, `RPE`, `RIR`, `SET`, `POPRZ.`, `POWT.`, `OK`, `vs`, `Objętość robocza`, `Seria dni`, `Seria tyg.`, `FBW`/`PPL`, `1M`/`3M`/`6M`,

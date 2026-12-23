@@ -62,8 +62,8 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool _hasStatusMessage;
 
-    public string DefaultRestText => $"{DefaultRestSeconds} s";
-    public string WeeklyGoalText => $"{WeeklyWorkoutGoal} / tydz.";
+    public string DefaultRestText => $"{DefaultRestSeconds} sek.";
+    public string WeeklyGoalText => $"{WeeklyWorkoutGoal} na tydzień";
 
     public SettingsViewModel(
         ISettingsService settings,
@@ -261,6 +261,35 @@ public partial class SettingsViewModel : ObservableObject
         DefaultRestSeconds = Math.Min(600, DefaultRestSeconds + 15);
 
     [RelayCommand]
+    private async Task DeleteUnusedExercisesAsync()
+    {
+        if (_isBusy || Shell.Current is null)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            var confirmed = await Shell.Current.DisplayAlertAsync(
+                "Usuń nieużywane ćwiczenia",
+                "Usunąć z bazy wszystkie ćwiczenia, które nie są używane w żadnym planie ani treningu?",
+                "Usuń nieużywane",
+                "Anuluj");
+
+            if (!confirmed)
+                return;
+
+            var deleted = await _database.DeleteUnusedExercisesAsync();
+            StatusMessage = deleted == 0
+                ? "Nie było nieużywanych ćwiczeń do usunięcia."
+                : $"Usunięto nieużywane ćwiczenia: {deleted}.";
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    [RelayCommand]
     private async Task ExportJsonAsync()
     {
         if (_isBusy)
@@ -316,7 +345,7 @@ public partial class SettingsViewModel : ObservableObject
                 return;
 
             await _backupService.RestoreBackupAsync(envelope);
-            StatusMessage = $"Odtworzono kopię ({envelope.Sessions.Count} sesji, {envelope.Exercises.Count} ćw.).";
+            StatusMessage = $"Odtworzono kopię ({PlanListItem.FormatCount(envelope.Sessions.Count, "trening", "treningi", "treningów")}, {PlanListItem.FormatCount(envelope.Exercises.Count, "ćwiczenie", "ćwiczenia", "ćwiczeń")}).";
             await Shell.Current.DisplayAlertAsync("Gotowe", "Kopia zapasowa została odtworzona.", "OK");
         }
         catch (InvalidDataException ex)

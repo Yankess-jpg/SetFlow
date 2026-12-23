@@ -1,3 +1,4 @@
+using SetFlow.Core.Models;
 using SetFlow.ViewModels;
 
 namespace SetFlow.Views;
@@ -64,12 +65,6 @@ public partial class WorkoutPage : ContentPage
             _viewModel.StartFromPlanCommand.Execute(option);
     }
 
-    private void OnToggleWarmupClicked(object? sender, EventArgs e)
-    {
-        if (sender is BindableObject { BindingContext: WorkoutSetRowViewModel row })
-            row.ToggleWarmup();
-    }
-
     private void OnToggleCompletedClicked(object? sender, EventArgs e)
     {
         if (sender is BindableObject { BindingContext: WorkoutSetRowViewModel row })
@@ -82,10 +77,10 @@ public partial class WorkoutPage : ContentPage
             row.CommitPendingInputs();
     }
 
-    private void OnRemoveSetClicked(object? sender, EventArgs e)
+    private void OnSetOptionsClicked(object? sender, EventArgs e)
     {
         if (sender is BindableObject { BindingContext: WorkoutSetRowViewModel row })
-            _viewModel.RemoveSetCommand.Execute(row);
+            _viewModel.OpenSetOptionsCommand.Execute(row);
     }
 
     private void OnAddSetClicked(object? sender, EventArgs e)
@@ -94,21 +89,15 @@ public partial class WorkoutPage : ContentPage
             _viewModel.AddSetCommand.Execute(group);
     }
 
-    private void OnPickEffortTapped(object? sender, TappedEventArgs e)
-    {
-        if (sender is BindableObject { BindingContext: WorkoutSetRowViewModel row })
-            _viewModel.PickEffortCommand.Execute(row);
-    }
-
-    private void OnEditSetNoteTapped(object? sender, TappedEventArgs e)
-    {
-        if (sender is BindableObject { BindingContext: WorkoutSetRowViewModel row })
-            _viewModel.EditSetNoteCommand.Execute(row);
-    }
-
-    private void OnEditExerciseNoteTapped(object? sender, TappedEventArgs e)
+    private void OnExerciseOptionsClicked(object? sender, EventArgs e)
     {
         if (sender is BindableObject { BindingContext: WorkoutExerciseGroupViewModel group })
-            _viewModel.EditExerciseNoteCommand.Execute(group);
+            _viewModel.OpenExerciseOptionsCommand.Execute(group);
+    }
+
+    private void OnExerciseSuggestionTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: ExerciseEntity exercise })
+            _viewModel.SelectExerciseSuggestionCommand.Execute(exercise);
     }
 }

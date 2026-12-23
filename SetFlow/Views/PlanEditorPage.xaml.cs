@@ -1,3 +1,4 @@
+using SetFlow.Core.Models;
 using SetFlow.ViewModels;
 
 namespace SetFlow.Views;
@@ -65,5 +66,11 @@ public partial class PlanEditorPage : ContentPage
     {
         if (sender is BindableObject { BindingContext: PlanExerciseRowViewModel row })
             _viewModel.IncreaseRestCommand.Execute(row);
+    }
+
+    private void OnExerciseSuggestionTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: ExerciseEntity exercise })
+            _viewModel.SelectExerciseSuggestionCommand.Execute(exercise);
     }
 }

@@ -111,7 +111,7 @@ public partial class ProgressViewModel : ObservableObject
     // --- Sekcja: Ćwiczenia ---
     [ObservableProperty] private ExerciseEntity? _selectedExercise;
     [ObservableProperty] private ProgressMetric _selectedMetric = ProgressMetric.EstimatedOneRepMax;
-    [ObservableProperty] private string _metricLabel = "Epley 1RM";
+    [ObservableProperty] private string _metricLabel = "Maks na 1 powtórzenie";
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MetricAccentBrush))]
     private Color _metricAccentColor = Color.FromArgb("#34D399");
@@ -158,9 +158,9 @@ public partial class ProgressViewModel : ObservableObject
 
     // --- Sekcja: Aktywność ---
     [ObservableProperty] private string _currentDayStreakText = "0 dni";
-    [ObservableProperty] private string _longestDayStreakText = "rekord: 0 dni";
-    [ObservableProperty] private string _currentWeeklyStreakText = "0 tyg.";
-    [ObservableProperty] private string _weeklyGoalSubText = "cel: 3 / tydz.";
+    [ObservableProperty] private string _longestDayStreakText = "rekord życiowy: 0 dni";
+    [ObservableProperty] private string _currentWeeklyStreakText = "0 tygodni";
+    [ObservableProperty] private string _weeklyGoalSubText = "cel: 3 na tydzień";
     [ObservableProperty] private string _workoutsThisMonthText = "0";
     [ObservableProperty] private string _monthTitle = string.Empty;
     [ObservableProperty] private string _selectedDayTitle = "Wybierz dzień";
@@ -299,7 +299,7 @@ public partial class ProgressViewModel : ObservableObject
                     session.Id,
                     session.PlanNameSnapshot,
                     localDate.ToString("dd.MM.yyyy · HH:mm", CultureInfo.InvariantCulture),
-                    $"{completedSets} s. · {WeightParser.FormatKg(volume)} kg",
+                    $"{PlanListItem.FormatCount(completedSets, "seria", "serie", "serii")} · {WeightParser.FormatKg(volume)} kg",
                     accent));
             }
 
@@ -368,10 +368,10 @@ public partial class ProgressViewModel : ObservableObject
             displayYear: _displayYear,
             displayMonth: _displayMonth);
 
-        CurrentDayStreakText = $"{summary.CurrentDayStreak} dni";
-        LongestDayStreakText = $"rekord: {summary.LongestDayStreak} dni";
-        CurrentWeeklyStreakText = $"{summary.CurrentWeeklyStreak} tyg.";
-        WeeklyGoalSubText = $"cel: {summary.WeeklyGoal} / tydz.";
+        CurrentDayStreakText = PlanListItem.FormatCount(summary.CurrentDayStreak, "dzień", "dni", "dni");
+        LongestDayStreakText = $"najdłużej: {PlanListItem.FormatCount(summary.LongestDayStreak, "dzień", "dni", "dni")}";
+        CurrentWeeklyStreakText = PlanListItem.FormatCount(summary.CurrentWeeklyStreak, "tydzień", "tygodnie", "tygodni");
+        WeeklyGoalSubText = $"cel: {summary.WeeklyGoal} na tydzień";
         WorkoutsThisMonthText = summary.WorkoutsThisMonth.ToString(CultureInfo.InvariantCulture);
 
         var pl = CultureInfo.GetCultureInfo("pl-PL");
@@ -451,7 +451,7 @@ public partial class ProgressViewModel : ObservableObject
             return;
         }
 
-        SelectedDaySummary = $"{day.SessionCount} tr. · {day.WorkingSetsCount} serii roboczych";
+        SelectedDaySummary = $"{PlanListItem.FormatCount(day.SessionCount, "trening", "treningi", "treningów")} · {PlanListItem.FormatCount(day.WorkingSetsCount, "seria robocza", "serie robocze", "serii roboczych")}";
         var idSet = day.SessionIds.ToHashSet();
 
         foreach (var item in CompletedSessions.Where(s => idSet.Contains(s.Id)))
@@ -650,11 +650,13 @@ public partial class ProgressViewModel : ObservableObject
         {
             HasRecords = false;
             PrMaxWeightText = "— kg";
-            PrMaxWeightSubText = "brak ćwiczenia";
+            PrMaxWeightSubText = Exercises.Count == 0 ? "brak ćwiczeń" : "brak wybranego ćwiczenia";
             PrOneRmText = "— kg";
             PrVolumeText = "— kg";
             ChartDrawable.Points = [];
-            ChartHintText = "Wybierz ćwiczenie, aby zobaczyć trend.";
+            ChartHintText = Exercises.Count == 0
+                ? "Nie masz jeszcze ćwiczeń. Dodaj je w zakładce Plany albo w trakcie treningu."
+                : "Wybierz ćwiczenie powyżej, aby zobaczyć wykres zmian.";
             ShowChartHint = true;
             ChartUpdated?.Invoke(this, EventArgs.Empty);
             return;
@@ -687,7 +689,7 @@ public partial class ProgressViewModel : ObservableObject
         {
             HasRecords = true;
             PrMaxWeightText = $"{WeightParser.FormatKg(pr.MaxWeightKg)} kg";
-            PrMaxWeightSubText = $"{pr.BestRepsAtMaxWeight} powt.";
+            PrMaxWeightSubText = PlanListItem.FormatCount(pr.BestRepsAtMaxWeight, "powtórzenie", "powtórzenia", "powtórzeń");
             PrOneRmText = $"{WeightParser.FormatKg(pr.BestEstimatedOneRepMaxKg)} kg";
             PrVolumeText = $"{WeightParser.FormatKg(pr.BestSessionVolumeKg)} kg";
         }
@@ -738,9 +740,19 @@ public partial class ProgressViewModel : ObservableObject
             if (stats.DeltaFromPrevious.HasValue)
             {
                 var d = stats.DeltaFromPrevious.Value;
-                var sign = d > 0 ? "+" : string.Empty;
-                BodyDeltaPrevText = $"{sign}{WeightParser.FormatKg(d)} {unit} vs poprz.";
-                BodyDeltaPrevColor = Math.Abs(d) < 0.001 ? Color.FromArgb("#76767F") : Color.FromArgb("#34D399");
+                if (Math.Abs(d) < 0.001)
+                {
+                    BodyDeltaPrevText = "bez zmiany wobec ostatniego";
+                    BodyDeltaPrevColor = Color.FromArgb("#76767F");
+                }
+                else
+                {
+                    var abs = WeightParser.FormatKg(Math.Abs(d));
+                    BodyDeltaPrevText = d > 0
+                        ? $"+{abs} {unit} więcej niż ostatnio"
+                        : $"-{abs} {unit} mniej niż ostatnio";
+                    BodyDeltaPrevColor = Color.FromArgb("#34D399");
+                }
             }
             else
             {
@@ -812,9 +824,9 @@ public partial class ProgressViewModel : ObservableObject
 
         (MetricLabel, MetricAccentColor) = SelectedMetric switch
         {
-            ProgressMetric.MaxWeight => ("Max ciężar", Color.FromArgb("#F59E0B")),
-            ProgressMetric.WorkingVolume => ("Objętość", Color.FromArgb("#60A5FA")),
-            _ => ("Epley 1RM", Color.FromArgb("#34D399"))
+            ProgressMetric.MaxWeight => ("Największy ciężar", Color.FromArgb("#F59E0B")),
+            ProgressMetric.WorkingVolume => ("Łączny ciężar", Color.FromArgb("#60A5FA")),
+            _ => ("Maks na 1 powtórzenie", Color.FromArgb("#34D399"))
         };
     }
 

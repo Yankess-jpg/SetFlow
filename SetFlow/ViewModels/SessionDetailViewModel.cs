@@ -19,7 +19,7 @@ public sealed record SessionDetailSetRow(
     string? Note)
 {
     public Color StatusColor => IsCompleted ? Color.FromArgb("#34D399") : Color.FromArgb("#76767F");
-    public string StatusText => IsCompleted ? "OK" : "—";
+    public string StatusText => IsCompleted ? "Zrobione" : "—";
     public bool HasEffort => !string.IsNullOrEmpty(EffortBadgeText);
     public bool HasNote => !string.IsNullOrWhiteSpace(Note);
 }
@@ -129,10 +129,18 @@ public partial class SessionDetailViewModel : ObservableObject, IQueryAttributab
             {
                 var badge = set.IsWarmup ? "R" : (workingNum++).ToString(CultureInfo.InvariantCulture);
                 var badgeColor = set.IsWarmup ? Color.FromArgb("#F59E0B") : Color.FromArgb("#9A9AA2");
-                var val = $"{WeightParser.FormatKg(set.WeightKg)} kg x {set.Reps}";
-                var effortText = set.EffortMode.HasValue && set.EffortValue.HasValue
-                    ? EffortHelper.FormatBadge(set.EffortMode.Value, set.EffortValue)
-                    : string.Empty;
+                var val = $"{WeightParser.FormatKg(set.WeightKg)} kg × {set.Reps}";
+                var effortText = string.Empty;
+                if (set.EffortMode.HasValue && set.EffortValue.HasValue)
+                {
+                    var num = set.EffortValue.Value.ToString("0.#", CultureInfo.GetCultureInfo("pl-PL"));
+                    effortText = set.EffortMode.Value switch
+                    {
+                        EffortMode.Rpe => $"Trudność: {num}",
+                        EffortMode.Rir => $"Zapas: {num}",
+                        _ => string.Empty
+                    };
+                }
                 var effortColor = set.EffortMode.HasValue && EffortHelper.IsHighIntensity(set.EffortMode.Value, set.EffortValue)
                     ? Color.FromArgb("#F59E0B")
                     : Color.FromArgb("#9A9AA2");

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:SetFlow.Core.Models;assembly=SetFlow.Core"
              xmlns:vm="clr-namespace:SetFlow.ViewModels"
              x:Class="SetFlow.Views.WorkoutPage"
              x:DataType="vm:WorkoutViewModel"
@@ -8,72 +9,75 @@
     <Grid RowDefinitions="*,Auto,Auto">
         <!-- Główna treść -->
         <ScrollView Grid.Row="0">
-            <VerticalStackLayout Padding="16,24,16,16" Spacing="12">
+            <VerticalStackLayout Style="{StaticResource PageSectionsLayout}">
                 <!-- Tryb startu (brak aktywnej sesji) -->
-                <VerticalStackLayout Spacing="12" IsVisible="{Binding IsIdle}">
-                    <VerticalStackLayout Spacing="2">
+                <VerticalStackLayout Spacing="20" IsVisible="{Binding IsIdle}">
+                    <VerticalStackLayout Spacing="4">
                         <Label Text="Trening" Style="{StaticResource PageTitle}" />
-                        <Label Text="Wybierz plan lub rozpocznij szybki trening." Style="{StaticResource PageSubtitle}" />
+                        <Label Text="Wybierz zapisany plan albo rozpocznij szybki trening." Style="{StaticResource PageSubtitle}" />
                     </VerticalStackLayout>
 
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                        <Border Grid.Column="0" Style="{StaticResource CardBorder}">
+                        <Border Grid.Column="0" Style="{StaticResource SectionCardBorder}">
                             <VerticalStackLayout Spacing="4">
-                                <Label Text="DOMYŚLNA PRZERWA" Style="{StaticResource KpiLabel}" />
+                                <Label Text="Domyślna przerwa" Style="{StaticResource FieldLabel}" />
                                 <Label Text="{Binding DefaultRestText}" Style="{StaticResource KpiValue}" />
-                                <Label Text="z ustawień" Style="{StaticResource KpiDelta}" />
+                                <Label Text="minuty : sekundy" Style="{StaticResource HintLabel}" />
                             </VerticalStackLayout>
                         </Border>
-                        <Border Grid.Column="1" Style="{StaticResource CardBorder}">
+                        <Border Grid.Column="1" Style="{StaticResource SectionCardBorder}">
                             <VerticalStackLayout Spacing="4">
-                                <Label Text="PLANY" Style="{StaticResource KpiLabel}" />
+                                <Label Text="Zapisane plany" Style="{StaticResource FieldLabel}" />
                                 <Label Text="{Binding PlansCountText}" Style="{StaticResource KpiValue}" />
-                                <Label Text="gotowe do startu" Style="{StaticResource KpiDelta}" />
+                                <Label Text="gotowe do startu" Style="{StaticResource HintLabel}" />
                             </VerticalStackLayout>
                         </Border>
                     </Grid>
 
                     <Button Text="Szybki trening"
+                            Style="{StaticResource PrimaryButton}"
                             Command="{Binding StartQuickWorkoutCommand}" />
 
-                    <Label Text="TWOJE PLANY" Style="{StaticResource SectionLabel}" Margin="2,4,0,0" />
+                    <VerticalStackLayout Style="{StaticResource SectionStackLayout}">
+                        <Label Text="Twoje plany" Style="{StaticResource SectionTitleLabel}" Margin="2,0,0,0" />
 
-                    <Border Style="{StaticResource CardBorder}" IsVisible="{Binding HasNoPlans}">
-                        <Label Text="Nie masz jeszcze planów. Dodaj je w zakładce Plany albo użyj szybkiego treningu."
-                               Style="{StaticResource MutedLabel}" />
-                    </Border>
+                        <Border Style="{StaticResource SectionCardBorder}" IsVisible="{Binding HasNoPlans}">
+                            <Label Text="Nie masz jeszcze planów. Utwórz pierwszy plan w zakładce Plany albo zacznij szybki trening powyżej."
+                                   Style="{StaticResource HintLabel}" />
+                        </Border>
 
-                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Plans}" Spacing="10">
-                        <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="vm:StartPlanOption">
-                                <Border Style="{StaticResource CardBorder}">
-                                    <Border.GestureRecognizers>
-                                        <TapGestureRecognizer Tapped="OnStartPlanTapped" />
-                                    </Border.GestureRecognizers>
-                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalOptions="Center">
-                                        <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentBrush}" VerticalOptions="Center" />
-                                        <Label Grid.Column="1"
-                                               Text="{Binding Name}"
-                                               FontFamily="OpenSansSemibold"
-                                               FontSize="15"
-                                               TextColor="{StaticResource TextPrimary}" />
-                                        <Label Grid.Column="2"
-                                               Text="{Binding ExerciseCountText}"
-                                               Style="{StaticResource MonoLabel}"
-                                               TextColor="{StaticResource TextMuted}" />
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </BindableLayout.ItemTemplate>
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Plans}" Spacing="10">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StartPlanOption">
+                                    <Border Style="{StaticResource SectionCardBorder}">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnStartPlanTapped" />
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                                            <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentBrush}" VerticalOptions="Center" />
+                                            <Label Grid.Column="1"
+                                                   Text="{Binding Name}"
+                                                   FontFamily="OpenSansSemibold"
+                                                   FontSize="15"
+                                                   TextColor="{StaticResource TextPrimary}" />
+                                            <Label Grid.Column="2"
+                                                   Text="{Binding ExerciseCountText}"
+                                                   Style="{StaticResource MonoLabel}"
+                                                   TextColor="{StaticResource TextSecondary}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
                     </VerticalStackLayout>
                 </VerticalStackLayout>
 
                 <!-- Tryb aktywnego treningu -->
-                <VerticalStackLayout Spacing="12" IsVisible="{Binding HasActiveSession}">
+                <VerticalStackLayout Spacing="20" IsVisible="{Binding HasActiveSession}">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
                         <VerticalStackLayout Grid.Column="0" Spacing="2">
                             <Label Text="{Binding SessionTitle}" Style="{StaticResource PageTitle}" />
-                            <Label Text="Zapisuje się na bieżąco w pamięci telefonu." Style="{StaticResource PageSubtitle}" />
+                            <Label Text="Wyniki zapisują się na bieżąco w pamięci urządzenia." Style="{StaticResource PageSubtitle}" />
                         </VerticalStackLayout>
                         <Button Grid.Column="1"
                                 Text="Porzuć"
@@ -84,201 +88,161 @@
                                 Command="{Binding AbandonWorkoutCommand}" />
                     </Grid>
 
-                    <!-- Kompaktowe KPI -->
+                    <!-- Podsumowanie bieżącego treningu -->
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                        <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="14,10">
+                        <Border Grid.Column="0" Style="{StaticResource SectionCardBorder}" Padding="14,12">
                             <VerticalStackLayout Spacing="2">
-                                <Label Text="SERIE" Style="{StaticResource KpiLabel}" />
+                                <Label Text="Zrobione serie" Style="{StaticResource FieldLabel}" />
                                 <Label Text="{Binding CompletedSetsSummary}" Style="{StaticResource MonoLabel}" FontSize="20" FontAttributes="Bold" />
                             </VerticalStackLayout>
                         </Border>
-                        <Border Grid.Column="1" Style="{StaticResource CardBorder}" Padding="14,10">
+                        <Border Grid.Column="1" Style="{StaticResource SectionCardBorder}" Padding="14,12">
                             <VerticalStackLayout Spacing="2">
-                                <Label Text="OBJĘTOŚĆ" Style="{StaticResource KpiLabel}" />
+                                <Label Text="Łączny ciężar" Style="{StaticResource FieldLabel}" />
                                 <Label Text="{Binding WorkingVolumeText}" Style="{StaticResource MonoLabel}" FontSize="20" FontAttributes="Bold" />
+                                <Label Text="Bez rozgrzewki" Style="{StaticResource HintLabel}" FontSize="10" />
                             </VerticalStackLayout>
                         </Border>
                     </Grid>
 
-                    <!-- Ćwiczenia w sesji -->
-                    <Border Style="{StaticResource CardBorder}" IsVisible="{Binding HasNoExercisesInSession}">
-                        <Label Text="Dodaj pierwsze ćwiczenie poniżej, aby rozpocząć logowanie serii."
-                               Style="{StaticResource MutedLabel}" />
+                    <!-- Ćwiczenia w treningu -->
+                    <Border Style="{StaticResource SectionCardBorder}" IsVisible="{Binding HasNoExercisesInSession}">
+                        <Label Text="Dodaj pierwsze ćwiczenie poniżej, aby rozpocząć wpisywanie serii."
+                               Style="{StaticResource HintLabel}" />
                     </Border>
 
-                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding ExerciseGroups}" Spacing="12">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding ExerciseGroups}" Spacing="14">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="vm:WorkoutExerciseGroupViewModel">
-                                <Border Style="{StaticResource CardBorder}">
-                                    <VerticalStackLayout Spacing="10">
+                                <Border Style="{StaticResource SectionCardBorder}">
+                                    <VerticalStackLayout Spacing="12">
                                         <!-- Nagłówek ćwiczenia -->
-                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" VerticalOptions="Center">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalOptions="Center">
                                             <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentBrush}" VerticalOptions="Center" />
-                                            <VerticalStackLayout Grid.Column="1" Spacing="1">
+                                            <VerticalStackLayout Grid.Column="1" Spacing="2">
                                                 <Label Text="{Binding Name}"
                                                        FontFamily="OpenSansSemibold"
-                                                       FontSize="15"
+                                                       FontSize="16"
                                                        TextColor="{StaticResource TextPrimary}" />
-                                                <Label Text="{Binding LastHintText}"
-                                                       Style="{StaticResource MonoLabel}"
-                                                       FontSize="11"
-                                                       TextColor="{StaticResource TextMuted}" />
+                                                <Label Text="{Binding MuscleGroupName}"
+                                                       Style="{StaticResource HintLabel}" />
                                                 <Label Text="{Binding ExerciseNotes}"
                                                        Style="{StaticResource MutedLabel}"
                                                        FontSize="11"
+                                                       TextColor="{StaticResource TextSecondary}"
                                                        IsVisible="{Binding HasExerciseNotes}"
                                                        LineBreakMode="TailTruncation" />
                                             </VerticalStackLayout>
-                                            <Label Grid.Column="2"
-                                                   Text="{Binding MuscleGroupName}"
-                                                   Style="{StaticResource MutedLabel}"
-                                                   VerticalOptions="Center" />
-                                            <Border Grid.Column="3"
-                                                    BackgroundColor="Transparent"
-                                                    StrokeThickness="0"
-                                                    Padding="12,10"
-                                                    MinimumWidthRequest="44"
-                                                    MinimumHeightRequest="44"
-                                                    VerticalOptions="Center">
-                                                <Border.GestureRecognizers>
-                                                    <TapGestureRecognizer Tapped="OnEditExerciseNoteTapped" />
-                                                </Border.GestureRecognizers>
-                                                <Path Data="M4,2 H12 L16,6 V18 H4 Z M12,2 V6 H16 M7,10 H13 M7,13.5 H11"
-                                                      Stroke="{Binding ExerciseNoteIconBrush}"
-                                                      StrokeThickness="1.4"
-                                                      StrokeLineJoin="Round"
-                                                      StrokeLineCap="Round"
-                                                      WidthRequest="16"
-                                                      HeightRequest="16"
-                                                      Aspect="Uniform" />
-                                            </Border>
+                                            <Button Grid.Column="2"
+                                                    Text="Opcje"
+                                                    Style="{StaticResource ChipActionButton}"
+                                                    FontSize="12"
+                                                    Padding="12,6"
+                                                    MinimumHeightRequest="40"
+                                                    Clicked="OnExerciseOptionsClicked" />
                                         </Grid>
 
-                                        <!-- Nagłówek tabeli serii -->
-                                        <Grid ColumnDefinitions="40,*,60,54,44,34" ColumnSpacing="4">
-                                            <Label Grid.Column="0" Text="SET" Style="{StaticResource KpiLabel}" HorizontalTextAlignment="Center" />
-                                            <Label Grid.Column="1" Text="POPRZ." Style="{StaticResource KpiLabel}" />
-                                            <Label Grid.Column="2" Text="KG" Style="{StaticResource KpiLabel}" HorizontalTextAlignment="Center" />
-                                            <Label Grid.Column="3" Text="POWT" Style="{StaticResource KpiLabel}" HorizontalTextAlignment="Center" />
-                                            <Label Grid.Column="4" Text="OK" Style="{StaticResource KpiLabel}" HorizontalTextAlignment="Center" />
-                                            <Label Grid.Column="5" Text="" Style="{StaticResource KpiLabel}" />
+                                        <!-- Poprzedni wynik nad tabelą -->
+                                        <Label Text="{Binding LastHintText}"
+                                               Style="{StaticResource MonoLabel}"
+                                               FontSize="12"
+                                               TextColor="{StaticResource TextSecondary}" />
+
+                                        <!-- Maksymalnie 4 czytelne kolumny -->
+                                        <Grid ColumnDefinitions="46,*,*,88" ColumnSpacing="8">
+                                            <Label Grid.Column="0" Text="Seria" Style="{StaticResource ColumnHeaderLabel}" HorizontalTextAlignment="Center" />
+                                            <Label Grid.Column="1" Text="Ciężar (kg)" Style="{StaticResource ColumnHeaderLabel}" HorizontalTextAlignment="Center" />
+                                            <Label Grid.Column="2" Text="Powtórzenia" Style="{StaticResource ColumnHeaderLabel}" HorizontalTextAlignment="Center" />
+                                            <Label Grid.Column="3" Text="Zrobione" Style="{StaticResource ColumnHeaderLabel}" HorizontalTextAlignment="Center" />
                                         </Grid>
 
                                         <BoxView Style="{StaticResource HairlineSeparator}" />
 
                                         <!-- Wiersze serii -->
-                                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sets}" Spacing="8">
+                                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sets}" Spacing="10">
                                             <BindableLayout.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:WorkoutSetRowViewModel">
-                                                    <VerticalStackLayout Spacing="4">
-                                                        <Grid ColumnDefinitions="40,*,60,54,44,34" ColumnSpacing="4" VerticalOptions="Center">
-                                                            <!-- Numer serii / rozgrzewka (R) -->
-                                                            <Button Grid.Column="0"
-                                                                    Text="{Binding SetBadgeText}"
-                                                                    TextColor="{Binding SetBadgeTextColor}"
-                                                                    BackgroundColor="{StaticResource BgElevated}"
-                                                                    BorderColor="{StaticResource BorderHairline}"
-                                                                    BorderWidth="1"
-                                                                    FontFamily="{StaticResource MonoFont}"
-                                                                    FontSize="12"
-                                                                    CornerRadius="6"
+                                                    <VerticalStackLayout Spacing="6">
+                                                        <Grid ColumnDefinitions="46,*,*,88" ColumnSpacing="8" VerticalOptions="Center">
+                                                            <Border Grid.Column="0"
+                                                                    Style="{StaticResource ChipBorder}"
                                                                     Padding="0"
                                                                     HeightRequest="44"
-                                                                    MinimumHeightRequest="44"
-                                                                    MinimumWidthRequest="40"
-                                                                    Clicked="OnToggleWarmupClicked" />
+                                                                    VerticalOptions="Center">
+                                                                <Label Text="{Binding SetBadgeText}"
+                                                                       TextColor="{Binding SetBadgeTextColor}"
+                                                                       FontFamily="{StaticResource MonoFont}"
+                                                                       FontSize="13"
+                                                                       HorizontalTextAlignment="Center"
+                                                                       VerticalTextAlignment="Center" />
+                                                            </Border>
 
-                                                            <Label Grid.Column="1"
-                                                                   Text="{Binding PreviousHint}"
-                                                                   Style="{StaticResource MonoLabel}"
-                                                                   FontSize="11"
-                                                                   TextColor="{StaticResource TextMuted}"
-                                                                   VerticalOptions="Center" />
-
-                                                            <Border Grid.Column="2" Style="{StaticResource ChipBorder}" Padding="2,0" StrokeShape="RoundRectangle 7">
+                                                            <Border Grid.Column="1" Style="{StaticResource InputContainerBorder}" Padding="4,0">
                                                                 <Entry Text="{Binding WeightInput}"
                                                                        Placeholder="0"
                                                                        Style="{StaticResource NumericEntry}"
-                                                                       FontSize="14"
+                                                                       FontSize="15"
                                                                        HeightRequest="44"
                                                                        MinimumHeightRequest="44"
                                                                        BackgroundColor="Transparent"
                                                                        Unfocused="OnWeightEntryUnfocused" />
                                                             </Border>
 
-                                                            <Border Grid.Column="3" Style="{StaticResource ChipBorder}" Padding="2,0" StrokeShape="RoundRectangle 7">
+                                                            <Border Grid.Column="2" Style="{StaticResource InputContainerBorder}" Padding="4,0">
                                                                 <Entry Text="{Binding RepsInput}"
                                                                        Placeholder="0"
                                                                        Style="{StaticResource NumericEntry}"
-                                                                       FontSize="14"
+                                                                       FontSize="15"
                                                                        HeightRequest="44"
                                                                        MinimumHeightRequest="44"
                                                                        BackgroundColor="Transparent" />
                                                             </Border>
 
-                                                            <Button Grid.Column="4"
+                                                            <Button Grid.Column="3"
                                                                     Text="{Binding CompletionText}"
                                                                     TextColor="{Binding CompletionTextColor}"
                                                                     BackgroundColor="{Binding CompletionBackgroundColor}"
                                                                     BorderColor="{StaticResource BorderHairline}"
                                                                     BorderWidth="1"
-                                                                    FontFamily="{StaticResource MonoFont}"
-                                                                    FontSize="11"
-                                                                    CornerRadius="6"
-                                                                    Padding="0"
+                                                                    FontFamily="OpenSansSemibold"
+                                                                    FontSize="12"
+                                                                    CornerRadius="7"
+                                                                    Padding="4,0"
                                                                     HeightRequest="44"
                                                                     MinimumHeightRequest="44"
-                                                                    MinimumWidthRequest="44"
                                                                     Clicked="OnToggleCompletedClicked" />
-
-                                                            <Button Grid.Column="5"
-                                                                    Text="×"
-                                                                    TextColor="{StaticResource TextMuted}"
-                                                                    BackgroundColor="Transparent"
-                                                                    BorderWidth="0"
-                                                                    FontSize="18"
-                                                                    Padding="0"
-                                                                    HeightRequest="44"
-                                                                    MinimumHeightRequest="44"
-                                                                    MinimumWidthRequest="34"
-                                                                    Clicked="OnRemoveSetClicked" />
                                                         </Grid>
 
-                                                        <!-- Dyskretny pod-wiersz RPE/RIR i notatki serii (bez rozpychania kolumn) -->
-                                                        <HorizontalStackLayout Padding="44,0,0,2" Spacing="10" VerticalOptions="Center">
-                                                            <Border Style="{StaticResource ChipBorder}"
-                                                                    Padding="10,6"
-                                                                    MinimumHeightRequest="34"
-                                                                    IsVisible="{Binding ShowEffortBadge}">
-                                                                <Border.GestureRecognizers>
-                                                                    <TapGestureRecognizer Tapped="OnPickEffortTapped" />
-                                                                </Border.GestureRecognizers>
-                                                                <Label Text="{Binding EffortBadgeText}"
-                                                                       TextColor="{Binding EffortBadgeTextColor}"
-                                                                       FontFamily="{StaticResource MonoFont}"
-                                                                       FontSize="11" />
-                                                            </Border>
-
-                                                            <HorizontalStackLayout Spacing="4" Padding="6,6" VerticalOptions="Center">
-                                                                <HorizontalStackLayout.GestureRecognizers>
-                                                                    <TapGestureRecognizer Tapped="OnEditSetNoteTapped" />
-                                                                </HorizontalStackLayout.GestureRecognizers>
-                                                                <Path Data="M4,2 H12 L16,6 V18 H4 Z M12,2 V6 H16"
-                                                                      Stroke="{Binding NoteIconBrush}"
-                                                                      StrokeThickness="1.3"
-                                                                      StrokeLineJoin="Round"
-                                                                      WidthRequest="12"
-                                                                      HeightRequest="12"
-                                                                      Aspect="Uniform"
-                                                                      VerticalOptions="Center" />
+                                                        <!-- Rzadsze informacje i akcja Więcej pod głównym wierszem -->
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Padding="2,0,0,2" VerticalOptions="Center">
+                                                            <FlexLayout Grid.Column="0" Wrap="Wrap" AlignItems="Center" IsVisible="{Binding HasSubRowBadges}">
+                                                                <Border Style="{StaticResource ChipBorder}" Padding="8,3" Margin="0,0,6,4" IsVisible="{Binding IsWarmup}">
+                                                                    <Label Text="Rozgrzewka"
+                                                                           TextColor="{StaticResource AccentAmber}"
+                                                                           FontSize="11" />
+                                                                </Border>
+                                                                <Border Style="{StaticResource ChipBorder}" Padding="8,3" Margin="0,0,6,4" IsVisible="{Binding ShowEffortBadge}">
+                                                                    <Label Text="{Binding EffortBadgeText}"
+                                                                           TextColor="{Binding EffortBadgeTextColor}"
+                                                                           FontFamily="{StaticResource MonoFont}"
+                                                                           FontSize="11" />
+                                                                </Border>
                                                                 <Label Text="{Binding NotePreview}"
-                                                                       TextColor="{Binding NoteIconColor}"
+                                                                       TextColor="{StaticResource TextSecondary}"
                                                                        FontSize="11"
-                                                                       MaximumWidthRequest="180"
+                                                                       Margin="0,0,6,4"
+                                                                       MaximumWidthRequest="200"
                                                                        LineBreakMode="TailTruncation"
-                                                                       VerticalOptions="Center" />
-                                                            </HorizontalStackLayout>
-                                                        </HorizontalStackLayout>
+                                                                       IsVisible="{Binding HasNote}" />
+                                                            </FlexLayout>
+                                                            <Button Grid.Column="1"
+                                                                    Text="Więcej"
+                                                                    Style="{StaticResource SecondaryButton}"
+                                                                    FontSize="11"
+                                                                    Padding="10,4"
+                                                                    MinimumHeightRequest="34"
+                                                                    Clicked="OnSetOptionsClicked" />
+                                                        </Grid>
                                                     </VerticalStackLayout>
                                                 </DataTemplate>
                                             </BindableLayout.ItemTemplate>
@@ -286,7 +250,7 @@
 
                                         <Button Text="Dodaj serię"
                                                 Style="{StaticResource SecondaryButton}"
-                                                MinimumHeightRequest="42"
+                                                MinimumHeightRequest="44"
                                                 Padding="10,8"
                                                 FontSize="13"
                                                 Clicked="OnAddSetClicked" />
@@ -296,17 +260,44 @@
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
 
-                    <!-- Dodaj ćwiczenie do sesji -->
-                    <Border Style="{StaticResource CardBorder}">
-                        <VerticalStackLayout Spacing="8">
-                            <Label Text="DODAJ ĆWICZENIE" Style="{StaticResource KpiLabel}" />
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                <Border Grid.Column="0" Style="{StaticResource ChipBorder}" Padding="8,0" StrokeShape="RoundRectangle 7">
-                                    <Picker ItemsSource="{Binding AvailableExercises}"
-                                            ItemDisplayBinding="{Binding Name}"
-                                            SelectedItem="{Binding SelectedExerciseToAdd}"
-                                            Title="Wybierz ćwiczenie" />
+                    <!-- Dodaj ćwiczenie do treningu -->
+                    <Border Style="{StaticResource SectionCardBorder}">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="Dodaj ćwiczenie" Style="{StaticResource SectionTitleLabel}" />
+                            <VerticalStackLayout Style="{StaticResource FormFieldLayout}">
+                                <Label Text="Nazwa ćwiczenia" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource InputContainerBorder}">
+                                    <Entry Text="{Binding ExerciseNameInput}"
+                                           Placeholder="Wpisz nowe lub wybierz z podpowiedzi"
+                                           BackgroundColor="Transparent" />
                                 </Border>
+                            </VerticalStackLayout>
+                            <FlexLayout BindableLayout.ItemsSource="{Binding ExerciseSuggestions}"
+                                        Wrap="Wrap"
+                                        JustifyContent="Start"
+                                        AlignItems="Center"
+                                        IsVisible="{Binding HasExerciseSuggestions}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="models:ExerciseEntity">
+                                        <Border Style="{StaticResource ChipBorder}" Margin="0,0,6,6" Padding="10,6">
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer Tapped="OnExerciseSuggestionTapped" />
+                                            </Border.GestureRecognizers>
+                                            <Label Text="{Binding Name}" FontSize="12" TextColor="{StaticResource TextSecondary}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </FlexLayout>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalOptions="End">
+                                <VerticalStackLayout Grid.Column="0" Style="{StaticResource FormFieldLayout}">
+                                    <Label Text="Partia mięśniowa" Style="{StaticResource FieldLabel}" />
+                                    <Border Style="{StaticResource InputContainerBorder}">
+                                        <Picker ItemsSource="{Binding MuscleGroupOptions}"
+                                                ItemDisplayBinding="{Binding Label}"
+                                                SelectedItem="{Binding SelectedNewExerciseMuscleGroup}"
+                                                Title="Wybierz partię" />
+                                    </Border>
+                                </VerticalStackLayout>
                                 <Button Grid.Column="1"
                                         Text="Dodaj"
                                         Style="{StaticResource SecondaryButton}"
@@ -314,73 +305,70 @@
                             </Grid>
                         </VerticalStackLayout>
                     </Border>
-                    <!-- Notatka sesji -->
-                    <Border Style="{StaticResource CardBorder}">
-                        <VerticalStackLayout Spacing="6">
-                            <Label Text="NOTATKA SESJI (OPCJONALNIE)" Style="{StaticResource KpiLabel}" />
-                            <Border Style="{StaticResource ChipBorder}" Padding="8,0" StrokeShape="RoundRectangle 7">
-                                <Entry Text="{Binding SessionNotes}"
-                                       Placeholder="np. dobra energia, bark lekko spięty"
-                                       BackgroundColor="Transparent" />
-                            </Border>
-                        </VerticalStackLayout>
-                    </Border>
                 </VerticalStackLayout>
             </VerticalStackLayout>
         </ScrollView>
 
-        <!-- Dyskretny panel timera przerw -->
+        <!-- Pasek timera przerw (tylko podczas odliczania lub pauzy, 2 wiersze pod wąskie ekrany ~360 px) -->
         <Border Grid.Row="1"
                 Margin="16,0,16,8"
                 Style="{StaticResource ElevatedCardBorder}"
                 Padding="12,10"
                 IsVisible="{Binding IsTimerVisible}">
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="4" VerticalOptions="Center">
-                <VerticalStackLayout Grid.Column="0" Spacing="0" VerticalOptions="Center">
-                    <Label Text="{Binding TimerStatusText}" Style="{StaticResource KpiLabel}" FontSize="10" LineBreakMode="TailTruncation" />
-                    <Label Text="{Binding TimerText}"
+            <VerticalStackLayout Spacing="8">
+                <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                    <Label Grid.Column="0"
+                           Text="{Binding TimerStatusText}"
+                           Style="{StaticResource FieldLabel}"
+                           VerticalOptions="Center" />
+                    <Label Grid.Column="1"
+                           Text="{Binding TimerText}"
                            TextColor="{Binding TimerTextColor}"
                            FontFamily="{StaticResource MonoFont}"
-                           FontSize="19"
-                           FontAttributes="Bold" />
-                </VerticalStackLayout>
-                <Button Grid.Column="1"
-                        Text="-15 s"
-                        Style="{StaticResource SecondaryButton}"
-                        FontFamily="{StaticResource MonoFont}"
-                        FontSize="11"
-                        Padding="7,4"
-                        MinimumHeightRequest="42"
-                        Command="{Binding TimerMinus15Command}" />
-                <Button Grid.Column="2"
-                        Text="{Binding PauseResumeText}"
-                        Style="{StaticResource SecondaryButton}"
-                        FontSize="11"
-                        Padding="7,4"
-                        MinimumHeightRequest="42"
-                        Command="{Binding TimerTogglePauseCommand}" />
-                <Button Grid.Column="3"
-                        Text="+30 s"
-                        Style="{StaticResource SecondaryButton}"
-                        FontFamily="{StaticResource MonoFont}"
-                        FontSize="11"
-                        Padding="7,4"
-                        MinimumHeightRequest="42"
-                        Command="{Binding TimerPlus30Command}" />
-                <Button Grid.Column="4"
-                        Text="Pomiń"
-                        Style="{StaticResource DangerButton}"
-                        FontSize="11"
-                        Padding="7,4"
-                        MinimumHeightRequest="42"
-                        Command="{Binding TimerSkipCommand}" />
-            </Grid>
+                           FontSize="20"
+                           FontAttributes="Bold"
+                           VerticalOptions="Center" />
+                </Grid>
+                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="6">
+                    <Button Grid.Column="0"
+                            Text="-15 sek."
+                            Style="{StaticResource SecondaryButton}"
+                            FontFamily="{StaticResource MonoFont}"
+                            FontSize="11"
+                            Padding="4,4"
+                            MinimumHeightRequest="42"
+                            Command="{Binding TimerMinus15Command}" />
+                    <Button Grid.Column="1"
+                            Text="{Binding PauseResumeText}"
+                            Style="{StaticResource SecondaryButton}"
+                            FontSize="11"
+                            Padding="4,4"
+                            MinimumHeightRequest="42"
+                            Command="{Binding TimerTogglePauseCommand}" />
+                    <Button Grid.Column="2"
+                            Text="+30 sek."
+                            Style="{StaticResource SecondaryButton}"
+                            FontFamily="{StaticResource MonoFont}"
+                            FontSize="11"
+                            Padding="4,4"
+                            MinimumHeightRequest="42"
+                            Command="{Binding TimerPlus30Command}" />
+                    <Button Grid.Column="3"
+                            Text="Pomiń"
+                            Style="{StaticResource DangerButton}"
+                            FontSize="11"
+                            Padding="4,4"
+                            MinimumHeightRequest="42"
+                            Command="{Binding TimerSkipCommand}" />
+                </Grid>
+            </VerticalStackLayout>
         </Border>
 
         <!-- Zakończenie treningu -->
         <Button Grid.Row="2"
                 Margin="16,0,16,12"
                 Text="Zakończ trening"
+                Style="{StaticResource PrimaryButton}"
                 IsVisible="{Binding HasActiveSession}"
                 Command="{Binding CompleteWorkoutCommand}" />
     </Grid>

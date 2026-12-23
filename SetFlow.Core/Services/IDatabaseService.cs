@@ -9,12 +9,18 @@ public interface IDatabaseService
     // Ćwiczenia
     Task<List<ExerciseEntity>> GetExercisesAsync(bool includeArchived = false);
     Task<ExerciseEntity?> GetExerciseByIdAsync(int id);
+    Task<ExerciseEntity> GetOrCreateExerciseAsync(string name, MuscleGroup muscleGroup);
     Task<int> SaveExerciseAsync(ExerciseEntity exercise);
     /// <summary>
     /// Archiwizuje ćwiczenie (IsArchived = true), jeśli występuje w planach lub historii serii.
     /// W przeciwnym razie usuwa je fizycznie. Zwraca true, jeśli zarchiwizowano.
     /// </summary>
     Task<bool> DeleteExerciseAsync(int id);
+    /// <summary>
+    /// Usuwa fizycznie wszystkie ćwiczenia nieużywane w żadnym planie ani serii treningowej.
+    /// Zwraca liczbę usuniętych rekordów.
+    /// </summary>
+    Task<int> DeleteUnusedExercisesAsync();
 
     // Plany
     Task<List<WorkoutPlanEntity>> GetPlansAsync();

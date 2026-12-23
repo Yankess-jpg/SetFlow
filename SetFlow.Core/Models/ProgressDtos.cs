@@ -32,7 +32,7 @@ public sealed record LastExerciseHintDto(
     {
         get
         {
-            var baseText = $"Ostatnio: {WeightParser.FormatKg(WeightKg)} kg x {Reps}";
+            var baseText = $"Ostatnio: {WeightParser.FormatKg(WeightKg)} kg × {Reps}";
             if (EffortMode.HasValue && EffortValue.HasValue)
             {
                 var badge = EffortHelper.FormatBadge(EffortMode.Value, EffortValue);

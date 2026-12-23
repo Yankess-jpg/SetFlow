@@ -156,7 +156,18 @@ public class BackupSerializerTests
         };
         var sets = new[]
         {
-            new WorkoutSetEntity { Id = 1, SessionId = 1, ExerciseId = 1, WeightKg = 82.5, Reps = 8, IsCompleted = true }
+            new WorkoutSetEntity
+            {
+                Id = 1,
+                SessionId = 1,
+                ExerciseId = 1,
+                WeightKg = 82.5,
+                Reps = 8,
+                IsCompleted = true,
+                EffortMode = EffortMode.Rpe,
+                EffortValue = 8.5,
+                Note = " =SUM(1,1)"
+            }
         };
         var exercises = new[]
         {
@@ -166,8 +177,64 @@ public class BackupSerializerTests
         var csv = CsvExporter.BuildHistoryCsv(sessions, sets, exercises);
 
         Assert.Contains(CsvExporter.Header, csv);
+        Assert.Contains("\r\n", csv);
+        Assert.Contains("2026-12-23 18:00:00", csv);
         Assert.Contains("\"Push;A\"", csv);
         Assert.Contains("82,5", csv);
+        Assert.Contains("RPE;8,5", csv);
         Assert.Contains("'=cmd|calc", csv);
+        Assert.Contains("' =SUM(1,1)", csv);
+    }
+
+    [Fact]
+    public void Deserialize_NullSchemaVersionWithoutSections_Throws()
+    {
+        Assert.Throws<InvalidDataException>(() => BackupSerializer.DeserializeAndValidateJson("""{ "schemaVersion": null }"""));
+    }
+
+    [Fact]
+    public void Deserialize_InvalidMuscleGroupOrEffortMode_Throws()
+    {
+        const string badMuscle = """
+        {
+          "schemaVersion": 2,
+          "exercises": [ { "id": 1, "name": "Test", "muscleGroup": 999 } ]
+        }
+        """;
+        const string badEffort = """
+        {
+          "schemaVersion": 2,
+          "exercises": [ { "id": 1, "name": "Test", "muscleGroup": 0 } ],
+          "sessions": [ { "id": 1, "planNameSnapshot": "A", "isCompleted": true } ],
+          "sets": [ { "id": 1, "sessionId": 1, "exerciseId": 1, "weightKg": 50, "reps": 5, "effortMode": 99 } ]
+        }
+        """;
+
+        Assert.Throws<InvalidDataException>(() => BackupSerializer.DeserializeAndValidateJson(badMuscle));
+        Assert.Throws<InvalidDataException>(() => BackupSerializer.DeserializeAndValidateJson(badEffort));
+    }
+
+    [Fact]
+    public void CsvExporter_Measurements_UsesSemicolonPolishDecimalAndNeutralizesFormulas()
+    {
+        var now = new DateTimeOffset(2026, 12, 23, 8, 0, 0, TimeSpan.Zero);
+        var measurements = new[]
+        {
+            new BodyMeasurementEntity
+            {
+                Id = 1,
+                MeasuredAtUtc = now,
+                WeightKg = 81.25,
+                WaistCm = 84.5,
+                Note = "=SUM(1,2);test"
+            }
+        };
+
+        var csv = CsvExporter.BuildMeasurementsCsv(measurements);
+
+        Assert.Contains(CsvExporter.MeasurementsHeader, csv);
+        Assert.Contains("81,25", csv);
+        Assert.Contains("84,5", csv);
+        Assert.Contains("\"'=SUM(1,2);test\"", csv);
     }
 }

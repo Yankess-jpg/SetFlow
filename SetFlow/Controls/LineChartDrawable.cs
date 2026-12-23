@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Maui.Graphics;
 using SetFlow.Core.Helpers;
 using SetFlow.Core.Models;
@@ -6,6 +7,7 @@ namespace SetFlow.Controls;
 
 public sealed class LineChartDrawable : IDrawable
 {
+    private static readonly CultureInfo PlCulture = CultureInfo.GetCultureInfo("pl-PL");
     private static readonly Color GridLineColor = Color.FromArgb("#222225");
     private static readonly Color AxisLabelColor = Color.FromArgb("#76767F");
     private static readonly Color SurfaceDotStroke = Color.FromArgb("#171719");
@@ -15,6 +17,15 @@ public sealed class LineChartDrawable : IDrawable
     public string UnitSuffix { get; set; } = "kg";
     public string DateFormat { get; set; } = "dd.MM";
 
+    private string FormatAxisValue(double value)
+    {
+        var num = Math.Abs(value) >= 10000
+            ? $"{(value / 1000.0).ToString("0.#", PlCulture)}k"
+            : WeightParser.FormatKg(value);
+
+        return string.IsNullOrWhiteSpace(UnitSuffix) ? num : $"{num} {UnitSuffix}";
+    }
+
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
         if (dirtyRect.Width <= 0 || dirtyRect.Height <= 0)
@@ -23,7 +34,7 @@ public sealed class LineChartDrawable : IDrawable
         canvas.SaveState();
         canvas.Antialias = true;
 
-        const float padLeft = 50f;
+        var padLeft = string.IsNullOrWhiteSpace(UnitSuffix) ? 50f : 62f;
         const float padRight = 14f;
         const float padTop = 14f;
         const float padBottom = 26f;
@@ -62,7 +73,7 @@ public sealed class LineChartDrawable : IDrawable
 
             // Etykieta osi Y
             canvas.DrawString(
-                WeightParser.FormatKg(single.Value),
+                FormatAxisValue(single.Value),
                 dirtyRect.Left,
                 cy - 8f,
                 padLeft - 6f,
@@ -72,7 +83,7 @@ public sealed class LineChartDrawable : IDrawable
 
             // Etykieta osi X
             canvas.DrawString(
-                single.DateUtc.ToLocalTime().ToString(DateFormat),
+                single.DateUtc.ToLocalTime().ToString(DateFormat, PlCulture),
                 cx - 24f,
                 plotBottom + 6f,
                 48f,
@@ -103,7 +114,7 @@ public sealed class LineChartDrawable : IDrawable
 
         // Etykiety min / max osi Y
         canvas.DrawString(
-            WeightParser.FormatKg(maxVal),
+            FormatAxisValue(maxVal),
             dirtyRect.Left,
             plotTop - 8f,
             padLeft - 6f,
@@ -112,7 +123,7 @@ public sealed class LineChartDrawable : IDrawable
             VerticalAlignment.Center);
 
         canvas.DrawString(
-            WeightParser.FormatKg(minVal),
+            FormatAxisValue(minVal),
             dirtyRect.Left,
             plotBottom - 8f,
             padLeft - 6f,
@@ -121,8 +132,8 @@ public sealed class LineChartDrawable : IDrawable
             VerticalAlignment.Center);
 
         // Skrajne etykiety dat osi X
-        var firstDate = Points[0].DateUtc.ToLocalTime().ToString(DateFormat);
-        var lastDate = Points[^1].DateUtc.ToLocalTime().ToString(DateFormat);
+        var firstDate = Points[0].DateUtc.ToLocalTime().ToString(DateFormat, PlCulture);
+        var lastDate = Points[^1].DateUtc.ToLocalTime().ToString(DateFormat, PlCulture);
 
         canvas.DrawString(
             firstDate,

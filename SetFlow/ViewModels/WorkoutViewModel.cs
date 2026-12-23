@@ -17,6 +17,7 @@ public sealed record StartPlanOption(
     Color AccentColor)
 {
     public string ExerciseCountText => $"{ExerciseCount} ćw.";
+    public Brush AccentBrush { get; } = new SolidColorBrush(AccentColor);
 }
 
 public partial class WorkoutSetRowViewModel : ObservableObject
@@ -216,6 +217,65 @@ public partial class WorkoutSetRowViewModel : ObservableObject
         _ = _onSave(this);
     }
 
+    public void CommitPendingInputs()
+    {
+        if (_suppressCallbacks)
+            return;
+
+        var changed = false;
+
+        if (!string.IsNullOrWhiteSpace(WeightInput))
+        {
+            var trimmed = WeightInput.Trim().TrimEnd(',', '.');
+            if (WeightParser.TryParseKg(trimmed, out var kg))
+            {
+                if (Math.Abs(Entity.WeightKg - kg) > 0.0001)
+                {
+                    Entity.WeightKg = kg;
+                    changed = true;
+                }
+
+                var formatted = kg > 0 ? WeightParser.FormatKg(kg) : string.Empty;
+                if (WeightInput != formatted)
+                {
+                    _suppressCallbacks = true;
+                    WeightInput = formatted;
+                    _suppressCallbacks = false;
+                }
+            }
+            else
+            {
+                _suppressCallbacks = true;
+                WeightInput = Entity.WeightKg > 0 ? WeightParser.FormatKg(Entity.WeightKg) : string.Empty;
+                _suppressCallbacks = false;
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(RepsInput))
+        {
+            if (int.TryParse(RepsInput.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var reps) && reps >= 0)
+            {
+                if (Entity.Reps != reps)
+                {
+                    Entity.Reps = reps;
+                    changed = true;
+                }
+            }
+            else
+            {
+                _suppressCallbacks = true;
+                RepsInput = Entity.Reps > 0 ? Entity.Reps.ToString(CultureInfo.InvariantCulture) : string.Empty;
+                _suppressCallbacks = false;
+            }
+        }
+
+        if (changed)
+        {
+            _onSummaryChanged();
+            _ = _onSave(this);
+        }
+    }
+
     partial void OnIsWarmupChanged(bool value)
     {
         Entity.IsWarmup = value;
@@ -243,8 +303,17 @@ public partial class WorkoutSetRowViewModel : ObservableObject
             _onCompleted(this);
     }
 
-    public void ToggleWarmup() => IsWarmup = !IsWarmup;
-    public void ToggleCompleted() => IsCompleted = !IsCompleted;
+    public void ToggleWarmup()
+    {
+        IsWarmup = !IsWarmup;
+        Parent.RenumberSets();
+    }
+
+    public void ToggleCompleted()
+    {
+        CommitPendingInputs();
+        IsCompleted = !IsCompleted;
+    }
 }
 
 public sealed partial class WorkoutExerciseGroupViewModel : ObservableObject
@@ -254,6 +323,7 @@ public sealed partial class WorkoutExerciseGroupViewModel : ObservableObject
     public string Name { get; }
     public string MuscleGroupName { get; }
     public Color AccentColor { get; }
+    public Brush AccentBrush { get; }
     public int RestSeconds { get; }
     public string LastHintText { get; }
     public ObservableCollection<WorkoutSetRowViewModel> Sets { get; } = [];
@@ -279,6 +349,7 @@ public sealed partial class WorkoutExerciseGroupViewModel : ObservableObject
         Name = name;
         MuscleGroupName = MuscleGroupLabels.GetPolishName(muscleGroup);
         AccentColor = MuscleGroupUiHelper.GetAccentColor(muscleGroup);
+        AccentBrush = new SolidColorBrush(AccentColor);
         RestSeconds = restSeconds;
         LastHintText = lastHintText;
         _exerciseNotes = exerciseNotes;
@@ -293,10 +364,14 @@ public sealed partial class WorkoutExerciseGroupViewModel : ObservableObject
 
     public void RenumberSets()
     {
+        var workingNumber = 1;
         for (var i = 0; i < Sets.Count; i++)
         {
             Sets[i].Entity.SetOrder = i;
-            Sets[i].SetNumber = i + 1;
+            if (Sets[i].IsWarmup)
+                Sets[i].SetNumber = 0;
+            else
+                Sets[i].SetNumber = workingNumber++;
         }
     }
 }
@@ -307,12 +382,18 @@ public partial class WorkoutViewModel : ObservableObject
     private readonly ProgressCalculator _calculator;
     private readonly IRestTimerService _restTimer;
     private readonly ISettingsService _settings;
+    private readonly ILocalNotificationService _notifications;
+    private readonly SemaphoreSlim _saveQueueLock = new(1, 1);
 
     private WorkoutSessionEntity? _activeSession;
     private List<WorkoutSessionEntity> _completedSessions = [];
     private Dictionary<int, ExerciseEntity> _exerciseMap = [];
     private Dictionary<int, int> _planRestMap = [];
     private bool _isPageVisible;
+    private bool _isBusy;
+    private bool _isLoading;
+    private bool _checkedNotificationPermission;
+    private Task _pendingSaveTask = Task.CompletedTask;
 
     public ObservableCollection<StartPlanOption> Plans { get; } = [];
     public ObservableCollection<ExerciseEntity> AvailableExercises { get; } = [];
@@ -370,12 +451,14 @@ public partial class WorkoutViewModel : ObservableObject
         IDatabaseService database,
         ProgressCalculator calculator,
         IRestTimerService restTimer,
-        ISettingsService settings)
+        ISettingsService settings,
+        ILocalNotificationService notifications)
     {
         _database = database;
         _calculator = calculator;
         _restTimer = restTimer;
         _settings = settings;
+        _notifications = notifications;
 
         UpdateTimerDisplay();
     }
@@ -383,7 +466,10 @@ public partial class WorkoutViewModel : ObservableObject
     public void OnPageAppearing()
     {
         _isPageVisible = true;
+        _restTimer.StateChanged -= OnRestTimerStateChanged;
         _restTimer.StateChanged += OnRestTimerStateChanged;
+        App.AppResumed -= OnAppResumed;
+        App.AppResumed += OnAppResumed;
         UpdateKeepScreenOn();
         UpdateTimerDisplay();
     }
@@ -392,7 +478,68 @@ public partial class WorkoutViewModel : ObservableObject
     {
         _isPageVisible = false;
         _restTimer.StateChanged -= OnRestTimerStateChanged;
+        App.AppResumed -= OnAppResumed;
         SetKeepScreenOn(false);
+        _ = FlushPendingSavesAsync();
+    }
+
+    private void OnAppResumed(object? sender, EventArgs e)
+    {
+        if (_isPageVisible)
+            UpdateKeepScreenOn();
+    }
+
+    public async Task FlushPendingSavesAsync()
+    {
+        try
+        {
+            await _pendingSaveTask.ConfigureAwait(false);
+        }
+        catch
+        {
+            // Błędy zapisu obsługuje EnqueueSave
+        }
+    }
+
+    private Task EnqueueSaveAsync(WorkoutSetRowViewModel row)
+    {
+        var snapshot = new WorkoutSetEntity
+        {
+            Id = row.Entity.Id,
+            SessionId = row.Entity.SessionId,
+            ExerciseId = row.Entity.ExerciseId,
+            ExerciseOrder = row.Entity.ExerciseOrder,
+            SetOrder = row.Entity.SetOrder,
+            WeightKg = row.Entity.WeightKg,
+            Reps = row.Entity.Reps,
+            IsWarmup = row.Entity.IsWarmup,
+            IsCompleted = row.Entity.IsCompleted,
+            EffortValue = row.Entity.EffortValue,
+            EffortMode = row.Entity.EffortMode,
+            Note = row.Entity.Note
+        };
+
+        var task = PersistQueuedAsync(snapshot);
+        _pendingSaveTask = task;
+        return task;
+    }
+
+    private async Task PersistQueuedAsync(WorkoutSetEntity snapshot)
+    {
+        await _saveQueueLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (snapshot.Id > 0)
+                await _database.SaveSetAsync(snapshot).ConfigureAwait(false);
+        }
+        catch
+        {
+            // Ignoruj błąd zapisu serii usuniętej w międzyczasie lub przy zamykaniu
+        }
+        finally
+        {
+            _saveQueueLock.Release();
+        }
     }
 
     public void TickTimer() => _restTimer.Tick();
@@ -400,38 +547,50 @@ public partial class WorkoutViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadAsync()
     {
-        DefaultRestText = FormatDuration(_settings.DefaultRestSeconds);
+        if (_isLoading)
+            return;
 
-        var allExercises = await _database.GetExercisesAsync(includeArchived: true);
-        _exerciseMap = allExercises.ToDictionary(e => e.Id);
-
-        AvailableExercises.Clear();
-        foreach (var ex in allExercises.Where(e => !e.IsArchived))
-            AvailableExercises.Add(ex);
-
-        _completedSessions = await _database.GetCompletedSessionsAsync();
-
-        var plans = await _database.GetPlansAsync();
-        Plans.Clear();
-        foreach (var plan in plans)
+        _isLoading = true;
+        try
         {
-            var items = await _database.GetPlanExercisesAsync(plan.Id);
-            var accent = Color.FromArgb("#9A9AA2");
-            if (items.Count > 0 && _exerciseMap.TryGetValue(items[0].ExerciseId, out var firstEx))
-                accent = MuscleGroupUiHelper.GetAccentColor(firstEx.MuscleGroup);
+            await FlushPendingSavesAsync();
+            DefaultRestText = FormatDuration(_settings.DefaultRestSeconds);
 
-            Plans.Add(new StartPlanOption(plan.Id, plan.Name, items.Count, accent));
+            var allExercises = await _database.GetExercisesAsync(includeArchived: true);
+            _exerciseMap = allExercises.ToDictionary(e => e.Id);
+
+            AvailableExercises.Clear();
+            foreach (var ex in allExercises.Where(e => !e.IsArchived))
+                AvailableExercises.Add(ex);
+
+            _completedSessions = await _database.GetCompletedSessionsAsync();
+
+            var plans = await _database.GetPlansAsync();
+            Plans.Clear();
+            foreach (var plan in plans)
+            {
+                var items = await _database.GetPlanExercisesAsync(plan.Id);
+                var accent = Color.FromArgb("#9A9AA2");
+                if (items.Count > 0 && _exerciseMap.TryGetValue(items[0].ExerciseId, out var firstEx))
+                    accent = MuscleGroupUiHelper.GetAccentColor(firstEx.MuscleGroup);
+
+                Plans.Add(new StartPlanOption(plan.Id, plan.Name, items.Count, accent));
+            }
+            HasNoPlans = Plans.Count == 0;
+            PlansCountText = Plans.Count.ToString(CultureInfo.InvariantCulture);
+
+            var active = await _database.GetActiveSessionAsync();
+            if (active is not null)
+                await LoadActiveSessionAsync(active);
+            else
+                ClearActiveSessionView();
+
+            UpdateKeepScreenOn();
         }
-        HasNoPlans = Plans.Count == 0;
-        PlansCountText = Plans.Count.ToString(CultureInfo.InvariantCulture);
-
-        var active = await _database.GetActiveSessionAsync();
-        if (active is not null)
-            await LoadActiveSessionAsync(active);
-        else
-            ClearActiveSessionView();
-
-        UpdateKeepScreenOn();
+        finally
+        {
+            _isLoading = false;
+        }
     }
 
     [RelayCommand]
@@ -455,161 +614,224 @@ public partial class WorkoutViewModel : ObservableObject
 
     private async Task StartSessionWithCheckAsync(WorkoutPlanEntity? plan)
     {
-        var existing = await _database.GetActiveSessionAsync();
-        var abandonExisting = false;
+        if (_isBusy)
+            return;
 
-        if (existing is not null)
+        _isBusy = true;
+        try
         {
-            if (Shell.Current is null)
-                return;
+            var existing = await _database.GetActiveSessionAsync();
+            var abandonExisting = false;
 
-            var choice = await Shell.Current.DisplayActionSheetAsync(
-                $"Masz aktywny trening: {existing.PlanNameSnapshot}",
-                "Anuluj",
-                null,
-                "Wznów aktywny",
-                "Porzuć i zacznij nowy");
-
-            if (choice == "Wznów aktywny")
+            if (existing is not null)
             {
-                await LoadActiveSessionAsync(existing);
-                UpdateKeepScreenOn();
-                return;
+                if (Shell.Current is null)
+                    return;
+
+                var choice = await Shell.Current.DisplayActionSheetAsync(
+                    $"Masz aktywny trening: {existing.PlanNameSnapshot}",
+                    "Anuluj",
+                    null,
+                    "Wznów aktywny",
+                    "Porzuć i zacznij nowy");
+
+                if (choice == "Wznów aktywny")
+                {
+                    await LoadActiveSessionAsync(existing);
+                    UpdateKeepScreenOn();
+                    return;
+                }
+
+                if (choice != "Porzuć i zacznij nowy")
+                    return;
+
+                abandonExisting = true;
+                _restTimer.Skip();
             }
 
-            if (choice != "Porzuć i zacznij nowy")
-                return;
+            if (_settings.BackgroundNotificationEnabled && !_checkedNotificationPermission)
+            {
+                _checkedNotificationPermission = true;
+                try
+                {
+                    await _notifications.RequestPermissionAsync();
+                }
+                catch
+                {
+                    // Nie blokuj startu treningu, jeśli OS nie pozwala wyświetlić dialogu
+                }
+            }
 
-            abandonExisting = true;
-            _restTimer.Skip();
+            var session = await _database.StartSessionAsync(plan, DateTimeOffset.UtcNow, abandonExisting);
+            await LoadActiveSessionAsync(session);
+            UpdateKeepScreenOn();
         }
-
-        var session = await _database.StartSessionAsync(plan, DateTimeOffset.UtcNow, abandonExisting);
-        await LoadActiveSessionAsync(session);
-        UpdateKeepScreenOn();
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     [RelayCommand]
     private async Task AddExerciseToSessionAsync()
     {
-        if (_activeSession is null || SelectedExerciseToAdd is null)
+        if (_isBusy || _activeSession is null || SelectedExerciseToAdd is null)
             return;
 
+        _isBusy = true;
         var exercise = SelectedExerciseToAdd;
-        var nextOrder = ExerciseGroups.Count == 0
-            ? 0
-            : ExerciseGroups.Max(g => g.ExerciseOrder) + 1;
-
-        var restSeconds = _planRestMap.TryGetValue(exercise.Id, out var r)
-            ? r
-            : _settings.DefaultRestSeconds;
-
-        var hintText = await BuildLastHintTextAsync(exercise.Id);
-        var shortHint = await BuildShortPreviousHintAsync(exercise.Id);
-
-        var group = new WorkoutExerciseGroupViewModel(
-            exercise.Id,
-            nextOrder,
-            exercise.Name,
-            exercise.MuscleGroup,
-            restSeconds,
-            hintText,
-            exercise.Notes);
-
-        var firstSet = new WorkoutSetEntity
-        {
-            SessionId = _activeSession.Id,
-            ExerciseId = exercise.Id,
-            ExerciseOrder = nextOrder,
-            SetOrder = 0,
-            WeightKg = 0,
-            Reps = 0,
-            IsWarmup = false,
-            IsCompleted = false
-        };
-        await _database.SaveSetAsync(firstSet);
-
-        group.Sets.Add(CreateSetRow(firstSet, group, 1, shortHint));
-        ExerciseGroups.Add(group);
-
         SelectedExerciseToAdd = null;
-        HasNoExercisesInSession = ExerciseGroups.Count == 0;
-        UpdateSummary();
+
+        try
+        {
+            var nextOrder = ExerciseGroups.Count == 0
+                ? 0
+                : ExerciseGroups.Max(g => g.ExerciseOrder) + 1;
+
+            var restSeconds = _planRestMap.TryGetValue(exercise.Id, out var r)
+                ? r
+                : _settings.DefaultRestSeconds;
+
+            var (hintText, shortHint) = await BuildHintTextsAsync(exercise.Id);
+
+            var group = new WorkoutExerciseGroupViewModel(
+                exercise.Id,
+                nextOrder,
+                exercise.Name,
+                exercise.MuscleGroup,
+                restSeconds,
+                hintText,
+                exercise.Notes);
+
+            var firstSet = new WorkoutSetEntity
+            {
+                SessionId = _activeSession.Id,
+                ExerciseId = exercise.Id,
+                ExerciseOrder = nextOrder,
+                SetOrder = 0,
+                WeightKg = 0,
+                Reps = 0,
+                IsWarmup = false,
+                IsCompleted = false
+            };
+            await _database.SaveSetAsync(firstSet);
+
+            group.Sets.Add(CreateSetRow(firstSet, group, 1, shortHint));
+            ExerciseGroups.Add(group);
+
+            HasNoExercisesInSession = ExerciseGroups.Count == 0;
+            UpdateSummary();
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     [RelayCommand]
     private async Task AddSetAsync(WorkoutExerciseGroupViewModel? group)
     {
-        if (_activeSession is null || group is null)
+        if (_isBusy || _activeSession is null || group is null)
             return;
 
-        var lastSet = group.Sets.LastOrDefault();
-        var setEntity = new WorkoutSetEntity
+        _isBusy = true;
+        try
         {
-            SessionId = _activeSession.Id,
-            ExerciseId = group.ExerciseId,
-            ExerciseOrder = group.ExerciseOrder,
-            SetOrder = group.Sets.Count,
-            WeightKg = lastSet?.Entity.WeightKg ?? 0,
-            Reps = lastSet?.Entity.Reps ?? 0,
-            IsWarmup = false,
-            IsCompleted = false
-        };
-        await _database.SaveSetAsync(setEntity);
+            var lastSet = group.Sets.LastOrDefault();
+            var setEntity = new WorkoutSetEntity
+            {
+                SessionId = _activeSession.Id,
+                ExerciseId = group.ExerciseId,
+                ExerciseOrder = group.ExerciseOrder,
+                SetOrder = group.Sets.Count,
+                WeightKg = lastSet?.Entity.WeightKg ?? 0,
+                Reps = lastSet?.Entity.Reps ?? 0,
+                IsWarmup = false,
+                IsCompleted = false
+            };
+            await _database.SaveSetAsync(setEntity);
 
-        var shortHint = lastSet?.PreviousHint ?? "—";
-        group.Sets.Add(CreateSetRow(setEntity, group, group.Sets.Count + 1, shortHint));
-        UpdateSummary();
+            var shortHint = lastSet?.PreviousHint ?? "—";
+            group.Sets.Add(CreateSetRow(setEntity, group, group.Sets.Count + 1, shortHint));
+            group.RenumberSets();
+            UpdateSummary();
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     [RelayCommand]
     private async Task RemoveSetAsync(WorkoutSetRowViewModel? row)
     {
-        if (row is null)
+        if (_isBusy || row is null)
             return;
 
-        var group = row.Parent;
-        await _database.DeleteSetAsync(row.Entity.Id);
-        group.Sets.Remove(row);
+        _isBusy = true;
+        try
+        {
+            await FlushPendingSavesAsync();
+            var group = row.Parent;
+            await _database.DeleteSetAsync(row.Entity.Id);
+            group.Sets.Remove(row);
 
-        if (group.Sets.Count == 0)
-            ExerciseGroups.Remove(group);
-        else
-            group.RenumberSets();
+            if (group.Sets.Count == 0)
+                ExerciseGroups.Remove(group);
+            else
+                group.RenumberSets();
 
-        HasNoExercisesInSession = ExerciseGroups.Count == 0;
-        UpdateSummary();
+            HasNoExercisesInSession = ExerciseGroups.Count == 0;
+            UpdateSummary();
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     [RelayCommand]
     private async Task CompleteWorkoutAsync()
     {
-        if (_activeSession is null || Shell.Current is null)
+        if (_isBusy || _activeSession is null || Shell.Current is null)
             return;
 
-        var completedCount = ExerciseGroups
-            .SelectMany(g => g.Sets)
-            .Count(s => s.IsCompleted);
-
-        if (completedCount == 0)
+        _isBusy = true;
+        try
         {
-            await Shell.Current.DisplayAlertAsync(
-                "Pusta sesja",
-                "Odhacz co najmniej jedną serię przed zakończeniem treningu.",
-                "OK");
-            return;
+            foreach (var row in ExerciseGroups.SelectMany(g => g.Sets))
+                row.CommitPendingInputs();
+
+            await FlushPendingSavesAsync();
+
+            var completedCount = ExerciseGroups
+                .SelectMany(g => g.Sets)
+                .Count(s => s.IsCompleted);
+
+            if (completedCount == 0)
+            {
+                await Shell.Current.DisplayAlertAsync(
+                    "Pusta sesja",
+                    "Odhacz co najmniej jedną serię przed zakończeniem treningu.",
+                    "OK");
+                return;
+            }
+
+            await _database.CompleteSessionAsync(
+                _activeSession.Id,
+                DateTimeOffset.UtcNow,
+                string.IsNullOrWhiteSpace(SessionNotes) ? null : SessionNotes.Trim());
+            _restTimer.Skip();
+            ClearActiveSessionView();
+            UpdateKeepScreenOn();
+
+            _completedSessions = await _database.GetCompletedSessionsAsync();
+            await Shell.Current.DisplayAlertAsync("Gotowe", "Trening zapisany w historii.", "OK");
         }
-
-        await _database.CompleteSessionAsync(
-            _activeSession.Id,
-            DateTimeOffset.UtcNow,
-            string.IsNullOrWhiteSpace(SessionNotes) ? null : SessionNotes.Trim());
-        _restTimer.Skip();
-        ClearActiveSessionView();
-        UpdateKeepScreenOn();
-
-        _completedSessions = await _database.GetCompletedSessionsAsync();
-        await Shell.Current.DisplayAlertAsync("Gotowe", "Trening zapisany w historii.", "OK");
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     [RelayCommand]
@@ -700,22 +922,31 @@ public partial class WorkoutViewModel : ObservableObject
     [RelayCommand]
     private async Task AbandonWorkoutAsync()
     {
-        if (_activeSession is null || Shell.Current is null)
+        if (_isBusy || _activeSession is null || Shell.Current is null)
             return;
 
-        var confirmed = await Shell.Current.DisplayAlertAsync(
-            "Porzucić trening?",
-            "Bieżąca nieukończona sesja zostanie usunięta.",
-            "Porzuć",
-            "Anuluj");
+        _isBusy = true;
+        try
+        {
+            var confirmed = await Shell.Current.DisplayAlertAsync(
+                "Porzucić trening?",
+                "Bieżąca nieukończona sesja zostanie usunięta.",
+                "Porzuć",
+                "Anuluj");
 
-        if (!confirmed)
-            return;
+            if (!confirmed)
+                return;
 
-        await _database.DeleteSessionAsync(_activeSession.Id);
-        _restTimer.Skip();
-        ClearActiveSessionView();
-        UpdateKeepScreenOn();
+            await FlushPendingSavesAsync();
+            await _database.DeleteSessionAsync(_activeSession.Id);
+            _restTimer.Skip();
+            ClearActiveSessionView();
+            UpdateKeepScreenOn();
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     [RelayCommand]
@@ -764,8 +995,7 @@ public partial class WorkoutViewModel : ObservableObject
                 ? r
                 : _settings.DefaultRestSeconds;
 
-            var hintText = await BuildLastHintTextAsync(exId);
-            var shortHint = await BuildShortPreviousHintAsync(exId);
+            var (hintText, shortHint) = await BuildHintTextsAsync(exId);
 
             var groupVm = new WorkoutExerciseGroupViewModel(
                 exId,
@@ -776,10 +1006,11 @@ public partial class WorkoutViewModel : ObservableObject
                 hintText,
                 ex.Notes);
 
-            var index = 1;
+            var workingNumber = 1;
             foreach (var set in setGroup.OrderBy(s => s.SetOrder))
             {
-                groupVm.Sets.Add(CreateSetRow(set, groupVm, index++, shortHint));
+                var displayNum = set.IsWarmup ? 0 : workingNumber++;
+                groupVm.Sets.Add(CreateSetRow(set, groupVm, displayNum, shortHint));
             }
 
             ExerciseGroups.Add(groupVm);
@@ -812,7 +1043,7 @@ public partial class WorkoutViewModel : ObservableObject
             setNumber,
             shortHint,
             _settings.EffortMode,
-            onSave: row => _database.SaveSetAsync(row.Entity),
+            onSave: EnqueueSaveAsync,
             onCompleted: row =>
             {
                 var restSeconds = row.Parent.RestSeconds > 0
@@ -824,22 +1055,14 @@ public partial class WorkoutViewModel : ObservableObject
             },
             onSummaryChanged: UpdateSummary);
 
-    private async Task<LastExerciseHintDto?> GetLastHintAsync(int exerciseId)
+    private async Task<(string LongText, string ShortText)> BuildHintTextsAsync(int exerciseId)
     {
         var historySets = await _database.GetCompletedSetsForExerciseAsync(exerciseId);
-        return _calculator.GetLastExerciseHint(_completedSessions, historySets, _activeSession?.Id);
-    }
+        var hint = _calculator.GetLastExerciseHint(_completedSessions, historySets, _activeSession?.Id);
+        if (hint is null)
+            return ("Brak poprzednich wyników", "—");
 
-    private async Task<string> BuildLastHintTextAsync(int exerciseId)
-    {
-        var hint = await GetLastHintAsync(exerciseId);
-        return hint?.DisplayText ?? "Brak poprzednich wyników";
-    }
-
-    private async Task<string> BuildShortPreviousHintAsync(int exerciseId)
-    {
-        var hint = await GetLastHintAsync(exerciseId);
-        return hint is null ? "—" : $"{WeightParser.FormatKg(hint.WeightKg)}x{hint.Reps}";
+        return (hint.DisplayText, $"{WeightParser.FormatKg(hint.WeightKg)}x{hint.Reps}");
     }
 
     private void UpdateSummary()

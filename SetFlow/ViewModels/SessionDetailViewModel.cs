@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SetFlow.Core.Helpers;
@@ -31,6 +32,7 @@ public sealed record SessionDetailExerciseGroup(
     IReadOnlyList<SessionDetailSetRow> Sets)
 {
     public bool HasNotes => !string.IsNullOrWhiteSpace(Notes);
+    public Brush AccentBrush { get; } = new SolidColorBrush(AccentColor);
 }
 
 public partial class SessionDetailViewModel : ObservableObject, IQueryAttributable
@@ -38,6 +40,7 @@ public partial class SessionDetailViewModel : ObservableObject, IQueryAttributab
     private readonly IDatabaseService _database;
     private readonly ProgressCalculator _calculator;
     private int _sessionId;
+    private bool _isBusy;
 
     [ObservableProperty]
     private string _title = "Szczegóły sesji";
@@ -66,32 +69,51 @@ public partial class SessionDetailViewModel : ObservableObject, IQueryAttributab
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
-        if (query.TryGetValue("sessionId", out var raw) && int.TryParse(raw?.ToString(), out var id))
+        if (query.TryGetValue("sessionId", out var raw) && int.TryParse(raw?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) && id > 0)
             _sessionId = id;
+        else
+            _sessionId = 0;
+    }
+
+    private void ResetState()
+    {
+        Title = "Szczegóły sesji";
+        DateText = string.Empty;
+        CompletedSetsText = "0";
+        VolumeText = "0 kg";
+        SessionNotes = null;
+        OnPropertyChanged(nameof(HasSessionNotes));
+        Groups.Clear();
     }
 
     [RelayCommand]
     public async Task LoadAsync()
     {
         if (_sessionId <= 0)
+        {
+            ResetState();
             return;
+        }
 
         var session = await _database.GetSessionByIdAsync(_sessionId);
         if (session is null)
+        {
+            ResetState();
             return;
+        }
 
         Title = session.PlanNameSnapshot;
         SessionNotes = session.Notes;
         OnPropertyChanged(nameof(HasSessionNotes));
         DateText = (session.FinishedAtUtc ?? session.StartedAtUtc)
             .ToLocalTime()
-            .ToString("dd.MM.yyyy · HH:mm");
+            .ToString("dd.MM.yyyy · HH:mm", CultureInfo.InvariantCulture);
 
         var sets = await _database.GetSessionSetsAsync(_sessionId);
         var exercises = await _database.GetExercisesAsync(includeArchived: true);
         var map = exercises.ToDictionary(e => e.Id);
 
-        CompletedSetsText = sets.Count(s => s.IsCompleted).ToString();
+        CompletedSetsText = sets.Count(s => s.IsCompleted).ToString(CultureInfo.InvariantCulture);
         VolumeText = $"{WeightParser.FormatKg(_calculator.CalculateWorkingVolume(sets))} kg";
 
         Groups.Clear();
@@ -102,10 +124,10 @@ public partial class SessionDetailViewModel : ObservableObject, IQueryAttributab
             var accent = ex is not null ? MuscleGroupUiHelper.GetAccentColor(ex.MuscleGroup) : Color.FromArgb("#9A9AA2");
 
             var rows = new List<SessionDetailSetRow>();
-            var setNum = 1;
+            var workingNum = 1;
             foreach (var set in group.OrderBy(s => s.SetOrder))
             {
-                var badge = set.IsWarmup ? "R" : setNum.ToString();
+                var badge = set.IsWarmup ? "R" : (workingNum++).ToString(CultureInfo.InvariantCulture);
                 var badgeColor = set.IsWarmup ? Color.FromArgb("#F59E0B") : Color.FromArgb("#9A9AA2");
                 var val = $"{WeightParser.FormatKg(set.WeightKg)} kg x {set.Reps}";
                 var effortText = set.EffortMode.HasValue && set.EffortValue.HasValue
@@ -115,7 +137,6 @@ public partial class SessionDetailViewModel : ObservableObject, IQueryAttributab
                     ? Color.FromArgb("#F59E0B")
                     : Color.FromArgb("#9A9AA2");
                 rows.Add(new SessionDetailSetRow(badge, badgeColor, val, set.IsCompleted, effortText, effortColor, set.Note));
-                setNum++;
             }
 
             Groups.Add(new SessionDetailExerciseGroup(exName, groupLabel, accent, ex?.Notes, rows));
@@ -125,19 +146,27 @@ public partial class SessionDetailViewModel : ObservableObject, IQueryAttributab
     [RelayCommand]
     private async Task DeleteSessionAsync()
     {
-        if (_sessionId <= 0 || Shell.Current is null)
+        if (_isBusy || _sessionId <= 0 || Shell.Current is null)
             return;
 
-        var confirmed = await Shell.Current.DisplayAlertAsync(
-            "Usuń sesję",
-            $"Usunąć trening „{Title}” z dnia {DateText}?",
-            "Usuń",
-            "Anuluj");
+        _isBusy = true;
+        try
+        {
+            var confirmed = await Shell.Current.DisplayAlertAsync(
+                "Usuń sesję",
+                $"Usunąć trening „{Title}” z dnia {DateText}?",
+                "Usuń",
+                "Anuluj");
 
-        if (!confirmed)
-            return;
+            if (!confirmed)
+                return;
 
-        await _database.DeleteSessionAsync(_sessionId);
-        await Shell.Current.GoToAsync("..");
+            await _database.DeleteSessionAsync(_sessionId);
+            await Shell.Current.GoToAsync("..");
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 }

@@ -14,6 +14,7 @@ public partial class PlanExerciseRowViewModel : ObservableObject
     public string Name { get; }
     public string MuscleGroupName { get; }
     public Color AccentColor { get; }
+    public Brush AccentBrush { get; }
 
     [ObservableProperty]
     private int _defaultSets;
@@ -41,6 +42,7 @@ public partial class PlanExerciseRowViewModel : ObservableObject
         Name = name;
         MuscleGroupName = MuscleGroupLabels.GetPolishName(muscleGroup);
         AccentColor = MuscleGroupUiHelper.GetAccentColor(muscleGroup);
+        AccentBrush = new SolidColorBrush(AccentColor);
         _defaultSets = Math.Max(1, defaultSets);
         _restSeconds = Math.Max(0, restSeconds);
     }
@@ -57,6 +59,7 @@ public partial class PlanEditorViewModel : ObservableObject, IQueryAttributable
     private int _planId;
     private DateTimeOffset _createdAtUtc;
     private bool _loaded;
+    private bool _isBusy;
 
     [ObservableProperty]
     private string _pageTitle = "Nowy plan";
@@ -235,11 +238,14 @@ public partial class PlanEditorViewModel : ObservableObject, IQueryAttributable
 
     [RelayCommand]
     private Task OpenExercisesAsync() =>
-        Shell.Current.GoToAsync("exercises");
+        Shell.Current is null ? Task.CompletedTask : Shell.Current.GoToAsync("exercises");
 
     [RelayCommand]
     private async Task SaveAsync()
     {
+        if (_isBusy)
+            return;
+
         var trimmedName = PlanName.Trim();
         if (string.IsNullOrEmpty(trimmedName))
         {
@@ -248,28 +254,36 @@ public partial class PlanEditorViewModel : ObservableObject, IQueryAttributable
             return;
         }
 
-        var plan = new WorkoutPlanEntity
+        _isBusy = true;
+        try
         {
-            Id = _planId,
-            Name = trimmedName,
-            Notes = string.IsNullOrWhiteSpace(PlanNotes) ? null : PlanNotes.Trim(),
-            CreatedAtUtc = _createdAtUtc == default ? DateTimeOffset.UtcNow : _createdAtUtc
-        };
-
-        var items = SelectedExercises
-            .Select((row, index) => new PlanExerciseEntity
+            var plan = new WorkoutPlanEntity
             {
-                ExerciseId = row.ExerciseId,
-                SortOrder = index,
-                DefaultSets = Math.Max(1, row.DefaultSets),
-                RestSeconds = Math.Max(0, row.RestSeconds)
-            })
-            .ToList();
+                Id = _planId,
+                Name = trimmedName,
+                Notes = string.IsNullOrWhiteSpace(PlanNotes) ? null : PlanNotes.Trim(),
+                CreatedAtUtc = _createdAtUtc == default ? DateTimeOffset.UtcNow : _createdAtUtc
+            };
 
-        await _database.SavePlanAsync(plan, items);
+            var items = SelectedExercises
+                .Select((row, index) => new PlanExerciseEntity
+                {
+                    ExerciseId = row.ExerciseId,
+                    SortOrder = index,
+                    DefaultSets = Math.Max(1, row.DefaultSets),
+                    RestSeconds = Math.Max(0, row.RestSeconds)
+                })
+                .ToList();
 
-        if (Shell.Current is not null)
-            await Shell.Current.GoToAsync("..");
+            await _database.SavePlanAsync(plan, items);
+
+            if (Shell.Current is not null)
+                await Shell.Current.GoToAsync("..");
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     private void UpdateOrderFlags()

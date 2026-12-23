@@ -7,11 +7,13 @@ namespace SetFlow;
 [Register("AppDelegate")]
 public class AppDelegate : MauiUIApplicationDelegate
 {
+    private readonly ForegroundSilentNotificationDelegate _notificationDelegate = new();
+
     protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
 
     public override bool FinishedLaunching(UIApplication application, NSDictionary launchOptions)
     {
-        UNUserNotificationCenter.Current.Delegate = new ForegroundSilentNotificationDelegate();
+        UNUserNotificationCenter.Current.Delegate = _notificationDelegate;
         return base.FinishedLaunching(application, launchOptions);
     }
 
@@ -23,7 +25,13 @@ public class AppDelegate : MauiUIApplicationDelegate
             Action<UNNotificationPresentationOptions> completionHandler)
         {
             // Na pierwszym planie koniec przerwy obsługuje aktywny timer i wibracja w aplikacji
-            completionHandler(UNNotificationPresentationOptions.None);
+            if (notification.Request.Identifier == Services.LocalNotificationService.RequestId)
+            {
+                completionHandler(UNNotificationPresentationOptions.None);
+                return;
+            }
+
+            completionHandler(UNNotificationPresentationOptions.Banner | UNNotificationPresentationOptions.Sound);
         }
     }
 }

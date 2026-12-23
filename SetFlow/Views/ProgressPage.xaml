@@ -131,7 +131,7 @@
                 <Border Style="{StaticResource CardBorder}" Padding="14,14,14,10">
                     <VerticalStackLayout Spacing="8">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" VerticalOptions="Center">
-                            <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding MetricAccentColor}" VerticalOptions="Center" />
+                            <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding MetricAccentBrush}" VerticalOptions="Center" />
                             <Label Grid.Column="1" Text="WYKRES PROGRESU" Style="{StaticResource KpiLabel}" />
                             <Label Grid.Column="2" Text="{Binding MetricLabel}" Style="{StaticResource MonoLabel}" FontSize="11" TextColor="{StaticResource TextMuted}" />
                         </Grid>
@@ -160,7 +160,7 @@
                                     <TapGestureRecognizer Tapped="OnSessionTapped" />
                                 </Border.GestureRecognizers>
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalOptions="Center">
-                                    <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentColor}" VerticalOptions="Center" />
+                                    <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentBrush}" VerticalOptions="Center" />
                                     <VerticalStackLayout Grid.Column="1" Spacing="2">
                                         <Label Text="{Binding Title}" FontFamily="OpenSansSemibold" TextColor="{StaticResource TextPrimary}" />
                                         <Label Text="{Binding DateText}" Style="{StaticResource MonoLabel}" FontSize="11" TextColor="{StaticResource TextMuted}" />
@@ -211,7 +211,7 @@
                 <Border Style="{StaticResource CardBorder}" Padding="12">
                     <VerticalStackLayout Spacing="8">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" VerticalOptions="Center">
-                            <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{StaticResource AccentEmerald}" VerticalOptions="Center" />
+                            <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{StaticResource AccentEmeraldBrush}" VerticalOptions="Center" />
                             <Label Grid.Column="1" Text="MAPA AKTYWNOŚCI (14 TYG.)" Style="{StaticResource KpiLabel}" />
                             <HorizontalStackLayout Grid.Column="2" Spacing="3" VerticalOptions="Center">
                                 <BoxView WidthRequest="8" HeightRequest="8" CornerRadius="2" BackgroundColor="#171719" />
@@ -232,9 +232,9 @@
                 <Border Style="{StaticResource CardBorder}" Padding="12">
                     <VerticalStackLayout Spacing="10">
                         <Grid ColumnDefinitions="Auto,*,Auto" VerticalOptions="Center">
-                            <Button Grid.Column="0" Text="&lt;" Style="{StaticResource SecondaryButton}" Padding="0" WidthRequest="36" MinimumWidthRequest="36" MinimumHeightRequest="34" Command="{Binding PrevMonthCommand}" />
+                            <Button Grid.Column="0" Text="&lt;" Style="{StaticResource SecondaryButton}" Padding="0" WidthRequest="42" MinimumWidthRequest="42" MinimumHeightRequest="40" Command="{Binding PrevMonthCommand}" />
                             <Label Grid.Column="1" Text="{Binding MonthTitle}" FontFamily="OpenSansSemibold" FontSize="14" TextColor="{StaticResource TextPrimary}" HorizontalTextAlignment="Center" VerticalOptions="Center" />
-                            <Button Grid.Column="2" Text="&gt;" Style="{StaticResource SecondaryButton}" Padding="0" WidthRequest="36" MinimumWidthRequest="36" MinimumHeightRequest="34" Command="{Binding NextMonthCommand}" />
+                            <Button Grid.Column="2" Text="&gt;" Style="{StaticResource SecondaryButton}" Padding="0" WidthRequest="42" MinimumWidthRequest="42" MinimumHeightRequest="40" Command="{Binding NextMonthCommand}" />
                         </Grid>
 
                         <Grid ColumnDefinitions="*,*,*,*,*,*,*" ColumnSpacing="4">
@@ -247,33 +247,12 @@
                             <Label Grid.Column="6" Text="Nd" Style="{StaticResource KpiLabel}" HorizontalTextAlignment="Center" />
                         </Grid>
 
-                        <CollectionView ItemsSource="{Binding MonthCalendarCells}"
-                                        SelectionMode="None"
-                                        HeightRequest="250">
-                            <CollectionView.ItemsLayout>
-                                <GridItemsLayout Orientation="Vertical" Span="7" HorizontalItemSpacing="4" VerticalItemSpacing="4" />
-                            </CollectionView.ItemsLayout>
-                            <CollectionView.ItemTemplate>
-                                <DataTemplate x:DataType="vm:CalendarDayCell">
-                                    <Border BackgroundColor="{Binding BackgroundColor}"
-                                            Stroke="{Binding BorderColor}"
-                                            StrokeThickness="1"
-                                            StrokeShape="RoundRectangle 4"
-                                            HeightRequest="36"
-                                            Padding="0">
-                                        <Border.GestureRecognizers>
-                                            <TapGestureRecognizer Tapped="OnCalendarDayTapped" />
-                                        </Border.GestureRecognizers>
-                                        <Label Text="{Binding DayText}"
-                                               TextColor="{Binding TextColor}"
-                                               FontFamily="{StaticResource MonoFont}"
-                                               FontSize="11"
-                                               HorizontalTextAlignment="Center"
-                                               VerticalTextAlignment="Center" />
-                                    </Border>
-                                </DataTemplate>
-                            </CollectionView.ItemTemplate>
-                        </CollectionView>
+                        <!-- Statyczna siatka 7x6 zamiast zagnieżdżonego CollectionView w ScrollView -->
+                        <Grid x:Name="MonthCalendarGrid"
+                              ColumnDefinitions="*,*,*,*,*,*,*"
+                              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+                              ColumnSpacing="4"
+                              RowSpacing="4" />
                     </VerticalStackLayout>
                 </Border>
 
@@ -294,7 +273,7 @@
                                             <TapGestureRecognizer Tapped="OnSessionTapped" />
                                         </Border.GestureRecognizers>
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" VerticalOptions="Center">
-                                            <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentColor}" VerticalOptions="Center" />
+                                            <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentBrush}" VerticalOptions="Center" />
                                             <Label Grid.Column="1" Text="{Binding Title}" FontFamily="OpenSansSemibold" TextColor="{StaticResource TextPrimary}" />
                                             <Label Grid.Column="2" Text="{Binding SummaryText}" Style="{StaticResource MonoLabel}" FontSize="11" TextColor="{StaticResource TextSecondary}" />
                                         </Grid>
@@ -325,11 +304,11 @@
                         StrokeShape="RoundRectangle 7"
                         Padding="3">
                     <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="2">
-                        <Button Grid.Column="0" Text="1M" BackgroundColor="{Binding Range1MBg}" TextColor="{Binding Range1MText}" BorderWidth="0" CornerRadius="6" FontSize="11" Padding="4,6" MinimumHeightRequest="32" Command="{Binding SelectRange1MCommand}" />
-                        <Button Grid.Column="1" Text="3M" BackgroundColor="{Binding Range3MBg}" TextColor="{Binding Range3MText}" BorderWidth="0" CornerRadius="6" FontSize="11" Padding="4,6" MinimumHeightRequest="32" Command="{Binding SelectRange3MCommand}" />
-                        <Button Grid.Column="2" Text="6M" BackgroundColor="{Binding Range6MBg}" TextColor="{Binding Range6MText}" BorderWidth="0" CornerRadius="6" FontSize="11" Padding="4,6" MinimumHeightRequest="32" Command="{Binding SelectRange6MCommand}" />
-                        <Button Grid.Column="3" Text="Rok" BackgroundColor="{Binding Range1YBg}" TextColor="{Binding Range1YText}" BorderWidth="0" CornerRadius="6" FontSize="11" Padding="4,6" MinimumHeightRequest="32" Command="{Binding SelectRange1YCommand}" />
-                        <Button Grid.Column="4" Text="Wszystko" BackgroundColor="{Binding RangeAllBg}" TextColor="{Binding RangeAllText}" BorderWidth="0" CornerRadius="6" FontSize="10" Padding="2,6" MinimumHeightRequest="32" Command="{Binding SelectRangeAllCommand}" />
+                        <Button Grid.Column="0" Text="1M" BackgroundColor="{Binding Range1MBg}" TextColor="{Binding Range1MText}" BorderWidth="0" CornerRadius="6" FontSize="11" Padding="4,6" MinimumHeightRequest="38" Command="{Binding SelectRange1MCommand}" />
+                        <Button Grid.Column="1" Text="3M" BackgroundColor="{Binding Range3MBg}" TextColor="{Binding Range3MText}" BorderWidth="0" CornerRadius="6" FontSize="11" Padding="4,6" MinimumHeightRequest="38" Command="{Binding SelectRange3MCommand}" />
+                        <Button Grid.Column="2" Text="6M" BackgroundColor="{Binding Range6MBg}" TextColor="{Binding Range6MText}" BorderWidth="0" CornerRadius="6" FontSize="11" Padding="4,6" MinimumHeightRequest="38" Command="{Binding SelectRange6MCommand}" />
+                        <Button Grid.Column="3" Text="Rok" BackgroundColor="{Binding Range1YBg}" TextColor="{Binding Range1YText}" BorderWidth="0" CornerRadius="6" FontSize="11" Padding="4,6" MinimumHeightRequest="38" Command="{Binding SelectRange1YCommand}" />
+                        <Button Grid.Column="4" Text="Wszystko" BackgroundColor="{Binding RangeAllBg}" TextColor="{Binding RangeAllText}" BorderWidth="0" CornerRadius="6" FontSize="10" Padding="2,6" MinimumHeightRequest="38" Command="{Binding SelectRangeAllCommand}" />
                     </Grid>
                 </Border>
 
@@ -355,7 +334,7 @@
                 <Border Style="{StaticResource CardBorder}" Padding="14,14,14,10">
                     <VerticalStackLayout Spacing="8">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalOptions="Center">
-                            <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{StaticResource AccentBlue}" VerticalOptions="Center" />
+                            <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{StaticResource AccentBlueBrush}" VerticalOptions="Center" />
                             <Label Grid.Column="1" Text="TREND POMIARU" Style="{StaticResource KpiLabel}" />
                         </Grid>
                         <GraphicsView x:Name="BodyChartView"

@@ -32,5 +32,9 @@ public sealed class VibrationService : IVibrationService
         catch (PermissionException)
         {
         }
+        catch
+        {
+            // Niektóre nakładki Android potrafią rzucić SecurityException lub inny błąd sprzętowy
+        }
     }
 }

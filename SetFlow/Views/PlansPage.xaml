@@ -44,7 +44,7 @@
                             <Ellipse Grid.Column="0"
                                      WidthRequest="6"
                                      HeightRequest="6"
-                                     Fill="{Binding AccentColor}"
+                                     Fill="{Binding AccentBrush}"
                                      VerticalOptions="Center" />
                             <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                                 <Label Text="{Binding Name}"

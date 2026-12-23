@@ -5,6 +5,8 @@ namespace SetFlow;
 
 public partial class App : Application
 {
+    public static event EventHandler? AppResumed;
+
     public App()
     {
         InitializeComponent();
@@ -18,6 +20,7 @@ public partial class App : Application
         window.Resumed += (_, _) =>
         {
             services?.GetService<IRestTimerService>()?.OnResumed();
+            AppResumed?.Invoke(null, EventArgs.Empty);
         };
 
         window.Stopped += (_, _) => DisableKeepScreenOn();

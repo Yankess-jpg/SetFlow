@@ -25,7 +25,7 @@ public sealed class DatabaseService : IDatabaseService
 
         _db = new SQLiteAsyncConnection(
             databasePath,
-            SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.SharedCache);
+            SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create);
     }
 
     public async Task InitializeAsync()
@@ -50,6 +50,10 @@ public sealed class DatabaseService : IDatabaseService
 
                 if (existingVersion.Value < CurrentSchemaVersion)
                     CreatePreMigrationBackup(existingVersion.Value);
+            }
+            else if (HasLegacyDataTablesWithoutMetadata())
+            {
+                CreatePreMigrationBackup(1);
             }
 
             await _db.CreateTableAsync<AppMetadataEntity>().ConfigureAwait(false);
@@ -288,10 +292,22 @@ public sealed class DatabaseService : IDatabaseService
         if (sessionIds.Count == 0)
             return [];
 
-        var idSet = sessionIds.ToHashSet();
-        var allSets = await _db.Table<WorkoutSetEntity>().ToListAsync().ConfigureAwait(false);
-        return allSets
-            .Where(s => idSet.Contains(s.SessionId))
+        var distinctIds = sessionIds.Distinct().ToList();
+        var results = new List<WorkoutSetEntity>();
+        const int chunkSize = 500;
+
+        for (var offset = 0; offset < distinctIds.Count; offset += chunkSize)
+        {
+            var chunk = distinctIds.Skip(offset).Take(chunkSize).ToList();
+            var placeholders = string.Join(", ", chunk.Select(_ => "?"));
+            var args = chunk.Cast<object>().ToArray();
+            var batch = await _db.QueryAsync<WorkoutSetEntity>(
+                $"SELECT * FROM WorkoutSets WHERE SessionId IN ({placeholders})",
+                args).ConfigureAwait(false);
+            results.AddRange(batch);
+        }
+
+        return results
             .OrderBy(s => s.SessionId)
             .ThenBy(s => s.ExerciseOrder)
             .ThenBy(s => s.SetOrder)
@@ -519,7 +535,7 @@ public sealed class DatabaseService : IDatabaseService
             {
                 conn.Execute(
                     "INSERT INTO WorkoutPlans (Id, Name, Notes, CreatedAtUtc) VALUES (?, ?, ?, ?)",
-                    p.Id, p.Name, p.Notes, p.CreatedAtUtc);
+                    p.Id, p.Name, p.Notes, p.CreatedAtUtc.ToUniversalTime());
             }
 
             foreach (var pe in backup.PlanExercises)
@@ -533,7 +549,7 @@ public sealed class DatabaseService : IDatabaseService
             {
                 conn.Execute(
                     "INSERT INTO WorkoutSessions (Id, PlanId, PlanNameSnapshot, StartedAtUtc, FinishedAtUtc, IsCompleted, Notes) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    s.Id, s.PlanId, s.PlanNameSnapshot, s.StartedAtUtc, s.FinishedAtUtc, s.IsCompleted ? 1 : 0, s.Notes);
+                    s.Id, s.PlanId, s.PlanNameSnapshot, s.StartedAtUtc.ToUniversalTime(), s.FinishedAtUtc?.ToUniversalTime(), s.IsCompleted ? 1 : 0, s.Notes);
             }
 
             foreach (var set in backup.Sets)
@@ -548,7 +564,7 @@ public sealed class DatabaseService : IDatabaseService
             {
                 conn.Execute(
                     "INSERT INTO BodyMeasurements (Id, MeasuredAtUtc, WeightKg, WaistCm, ChestCm, BicepCm, ThighCm, HipsCm, Note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    m.Id, m.MeasuredAtUtc, m.WeightKg, m.WaistCm, m.ChestCm, m.BicepCm, m.ThighCm, m.HipsCm, m.Note);
+                    m.Id, m.MeasuredAtUtc.ToUniversalTime(), m.WeightKg, m.WaistCm, m.ChestCm, m.BicepCm, m.ThighCm, m.HipsCm, m.Note);
             }
 
             conn.Execute(
@@ -557,6 +573,7 @@ public sealed class DatabaseService : IDatabaseService
         }).ConfigureAwait(false);
     }
 
+    [Preserve(AllMembers = true)]
     private sealed class TableColumnInfo
     {
         public string name { get; set; } = string.Empty;
@@ -587,15 +604,32 @@ public sealed class DatabaseService : IDatabaseService
         return row?.SchemaVersion;
     }
 
+    private bool HasLegacyDataTablesWithoutMetadata()
+    {
+        if (!File.Exists(_databasePath))
+            return false;
+
+        using var probe = new SQLiteConnection(_databasePath, SQLiteOpenFlags.ReadOnly);
+        var count = probe.ExecuteScalar<int>(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('Exercises', 'WorkoutSessions', 'WorkoutSets')");
+        return count > 0;
+    }
+
     private void CreatePreMigrationBackup(int fromVersion)
     {
         if (!File.Exists(_databasePath))
             return;
 
         var backupPath = $"{_databasePath}.v{fromVersion}.bak";
-        if (File.Exists(backupPath))
-            return;
+        if (!File.Exists(backupPath))
+            File.Copy(_databasePath, backupPath, overwrite: false);
 
-        File.Copy(_databasePath, backupPath, overwrite: false);
+        foreach (var suffix in new[] { "-wal", "-journal" })
+        {
+            var src = _databasePath + suffix;
+            var dst = backupPath + suffix;
+            if (File.Exists(src) && !File.Exists(dst))
+                File.Copy(src, dst, overwrite: false);
+        }
     }
 }

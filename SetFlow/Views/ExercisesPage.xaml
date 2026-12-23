@@ -61,7 +61,7 @@
                 <DataTemplate x:DataType="vm:ExerciseListItem">
                     <Border Style="{StaticResource CardBorder}" Padding="14,12">
                         <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" VerticalOptions="Center">
-                            <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentColor}" VerticalOptions="Center" />
+                            <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentBrush}" VerticalOptions="Center" />
                             <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                                 <Label Text="{Binding Name}"
                                        FontFamily="OpenSansSemibold"

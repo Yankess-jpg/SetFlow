@@ -1,3 +1,4 @@
+using Microsoft.Maui.Controls.Shapes;
 using SetFlow.ViewModels;
 
 namespace SetFlow.Views;
@@ -13,15 +14,33 @@ public partial class ProgressPage : ContentPage
         ChartView.Drawable = _viewModel.ChartDrawable;
         BodyChartView.Drawable = _viewModel.BodyChartDrawable;
         HeatmapView.Drawable = _viewModel.HeatmapDrawable;
+
+        ChartView.SizeChanged += (_, _) => ChartView.Invalidate();
+        BodyChartView.SizeChanged += (_, _) => BodyChartView.Invalidate();
+        HeatmapView.SizeChanged += (_, _) => HeatmapView.Invalidate();
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        _viewModel.ChartUpdated -= OnChartUpdated;
+        _viewModel.BodyChartUpdated -= OnBodyChartUpdated;
+        _viewModel.HeatmapUpdated -= OnHeatmapUpdated;
+        _viewModel.CalendarUpdated -= OnCalendarUpdated;
+
         _viewModel.ChartUpdated += OnChartUpdated;
         _viewModel.BodyChartUpdated += OnBodyChartUpdated;
         _viewModel.HeatmapUpdated += OnHeatmapUpdated;
-        await _viewModel.LoadAsync();
+        _viewModel.CalendarUpdated += OnCalendarUpdated;
+
+        try
+        {
+            await _viewModel.LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("Błąd odczytu", ex.Message, "OK");
+        }
     }
 
     protected override void OnDisappearing()
@@ -29,6 +48,7 @@ public partial class ProgressPage : ContentPage
         _viewModel.ChartUpdated -= OnChartUpdated;
         _viewModel.BodyChartUpdated -= OnBodyChartUpdated;
         _viewModel.HeatmapUpdated -= OnHeatmapUpdated;
+        _viewModel.CalendarUpdated -= OnCalendarUpdated;
         base.OnDisappearing();
     }
 
@@ -40,6 +60,50 @@ public partial class ProgressPage : ContentPage
 
     private void OnHeatmapUpdated(object? sender, EventArgs e) =>
         MainThread.BeginInvokeOnMainThread(() => HeatmapView.Invalidate());
+
+    private void OnCalendarUpdated(object? sender, EventArgs e) =>
+        MainThread.BeginInvokeOnMainThread(RebuildMonthCalendarGrid);
+
+    private void RebuildMonthCalendarGrid()
+    {
+        MonthCalendarGrid.Children.Clear();
+        var cells = _viewModel.MonthCalendarCells;
+        for (var i = 0; i < cells.Count && i < 42; i++)
+        {
+            var cell = cells[i];
+            var border = new Border
+            {
+                BackgroundColor = cell.BackgroundColor,
+                Stroke = new SolidColorBrush(cell.BorderColor),
+                StrokeThickness = 1,
+                StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(4) },
+                HeightRequest = 40,
+                Padding = 0,
+                BindingContext = cell
+            };
+
+            if (cell.IsInteractive)
+            {
+                var tap = new TapGestureRecognizer();
+                tap.Tapped += OnCalendarDayTapped;
+                border.GestureRecognizers.Add(tap);
+            }
+
+            border.Content = new Label
+            {
+                Text = cell.DayText,
+                TextColor = cell.TextColor,
+                FontFamily = (string)Application.Current!.Resources["MonoFont"],
+                FontSize = 11,
+                HorizontalTextAlignment = TextAlignment.Center,
+                VerticalTextAlignment = TextAlignment.Center
+            };
+
+            Grid.SetRow(border, i / 7);
+            Grid.SetColumn(border, i % 7);
+            MonthCalendarGrid.Children.Add(border);
+        }
+    }
 
     private void OnHeatmapStartInteraction(object? sender, TouchEventArgs e)
     {

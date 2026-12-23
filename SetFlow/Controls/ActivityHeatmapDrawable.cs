@@ -14,19 +14,29 @@ public sealed class ActivityHeatmapDrawable : IDrawable
         Color.FromArgb("#34D399")  // 4 - max
     ];
 
+    private static readonly Color FutureCellColor = Color.FromArgb("#131315");
     private static readonly Color LabelColor = Color.FromArgb("#76767F");
     private static readonly Color SelectedStroke = Color.FromArgb("#F2F2F3");
 
-    private readonly List<(RectF Rect, DateOnly Date)> _cells = [];
+    private const float CellGap = 3f;
+    private volatile (RectF Rect, DateOnly Date)[] _hitCells = [];
 
     public IReadOnlyList<ActivityDayDto> Days { get; set; } = [];
     public DateOnly? SelectedDate { get; set; }
 
     public DateOnly? HitTest(PointF point)
     {
-        foreach (var (rect, date) in _cells)
+        var cells = _hitCells;
+        const float halfGap = CellGap / 2f;
+
+        foreach (var (rect, date) in cells)
         {
-            if (rect.Contains(point))
+            var expanded = new RectF(
+                rect.X - halfGap,
+                rect.Y - halfGap,
+                rect.Width + CellGap,
+                rect.Height + CellGap);
+            if (expanded.Contains(point))
                 return date;
         }
 
@@ -35,33 +45,39 @@ public sealed class ActivityHeatmapDrawable : IDrawable
 
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
-        _cells.Clear();
         if (dirtyRect.Width <= 0 || dirtyRect.Height <= 0 || Days.Count == 0)
+        {
+            _hitCells = [];
             return;
+        }
 
         canvas.SaveState();
         canvas.Antialias = true;
 
         const int rows = 7;
-        const float gap = 3f;
+        const float gap = CellGap;
         const float corner = 3f;
         const float labelWidth = 18f;
+        const float outerPad = 2f;
 
         var columns = (int)Math.Ceiling(Days.Count / (double)rows);
         if (columns <= 0)
         {
+            _hitCells = [];
             canvas.RestoreState();
             return;
         }
 
-        var availableWidth = Math.Max(1f, dirtyRect.Width - labelWidth - (gap * (columns - 1)));
-        var availableHeight = Math.Max(1f, dirtyRect.Height - (gap * (rows - 1)));
+        var innerWidth = Math.Max(1f, dirtyRect.Width - (outerPad * 2f));
+        var innerHeight = Math.Max(1f, dirtyRect.Height - (outerPad * 2f));
+        var availableWidth = Math.Max(1f, innerWidth - labelWidth - (gap * (columns - 1)));
+        var availableHeight = Math.Max(1f, innerHeight - (gap * (rows - 1)));
         var cellSize = Math.Min(availableWidth / columns, availableHeight / rows);
 
         var gridHeight = (rows * cellSize) + ((rows - 1) * gap);
-        var startY = dirtyRect.Top + Math.Max(0f, (dirtyRect.Height - gridHeight) / 2f);
+        var startY = dirtyRect.Top + outerPad + Math.Max(0f, (innerHeight - gridHeight) / 2f);
         var gridWidth = (columns * cellSize) + ((columns - 1) * gap);
-        var startX = dirtyRect.Left + labelWidth + Math.Max(0f, (dirtyRect.Width - labelWidth - gridWidth) / 2f);
+        var startX = dirtyRect.Left + outerPad + labelWidth + Math.Max(0f, (innerWidth - labelWidth - gridWidth) / 2f);
 
         // Etykiety wybranych dni tygodnia (Pn, Śr, Pt, Nd)
         canvas.FontColor = LabelColor;
@@ -72,13 +88,16 @@ public sealed class ActivityHeatmapDrawable : IDrawable
             var y = startY + row * (cellSize + gap);
             canvas.DrawString(
                 label,
-                dirtyRect.Left,
+                dirtyRect.Left + outerPad,
                 y,
                 labelWidth - 4f,
                 cellSize,
                 HorizontalAlignment.Right,
                 VerticalAlignment.Center);
         }
+
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var nextHitCells = new (RectF Rect, DateOnly Date)[Days.Count];
 
         for (var i = 0; i < Days.Count; i++)
         {
@@ -91,7 +110,9 @@ public sealed class ActivityHeatmapDrawable : IDrawable
             var rect = new RectF(x, y, cellSize, cellSize);
 
             var level = Math.Clamp(day.IntensityLevel, 0, LevelColors.Length - 1);
-            canvas.FillColor = LevelColors[level];
+            canvas.FillColor = day.Date > today && level == 0
+                ? FutureCellColor
+                : LevelColors[level];
             canvas.FillRoundedRectangle(rect, corner);
 
             if (SelectedDate.HasValue && SelectedDate.Value == day.Date)
@@ -101,9 +122,10 @@ public sealed class ActivityHeatmapDrawable : IDrawable
                 canvas.DrawRoundedRectangle(rect, corner);
             }
 
-            _cells.Add((rect, day.Date));
+            nextHitCells[i] = (rect, day.Date);
         }
 
+        _hitCells = nextHitCells;
         canvas.RestoreState();
     }
 

@@ -3,6 +3,7 @@ using SQLite;
 namespace SetFlow.Core.Models;
 
 [Table("Exercises")]
+[Preserve(AllMembers = true)]
 public sealed class ExerciseEntity
 {
     [PrimaryKey, AutoIncrement]
@@ -22,6 +23,7 @@ public sealed class ExerciseEntity
 }
 
 [Table("WorkoutPlans")]
+[Preserve(AllMembers = true)]
 public sealed class WorkoutPlanEntity
 {
     [PrimaryKey, AutoIncrement]
@@ -36,6 +38,7 @@ public sealed class WorkoutPlanEntity
 }
 
 [Table("PlanExercises")]
+[Preserve(AllMembers = true)]
 public sealed class PlanExerciseEntity
 {
     [PrimaryKey, AutoIncrement]
@@ -55,6 +58,7 @@ public sealed class PlanExerciseEntity
 }
 
 [Table("WorkoutSessions")]
+[Preserve(AllMembers = true)]
 public sealed class WorkoutSessionEntity
 {
     [PrimaryKey, AutoIncrement]
@@ -84,6 +88,7 @@ public enum EffortMode
 }
 
 [Table("WorkoutSets")]
+[Preserve(AllMembers = true)]
 public sealed class WorkoutSetEntity
 {
     [PrimaryKey, AutoIncrement]
@@ -115,6 +120,7 @@ public sealed class WorkoutSetEntity
 }
 
 [Table("BodyMeasurements")]
+[Preserve(AllMembers = true)]
 public sealed class BodyMeasurementEntity
 {
     [PrimaryKey, AutoIncrement]
@@ -139,6 +145,7 @@ public sealed class BodyMeasurementEntity
 }
 
 [Table("AppMetadata")]
+[Preserve(AllMembers = true)]
 public sealed class AppMetadataEntity
 {
     [PrimaryKey]

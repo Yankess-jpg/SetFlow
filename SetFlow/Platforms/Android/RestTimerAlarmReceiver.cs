@@ -9,18 +9,62 @@ namespace SetFlow.Platforms.Android;
 public sealed class RestTimerAlarmReceiver : BroadcastReceiver
 {
     public const int NotificationId = 9001;
+    public const string ChannelPrefix = "rest_";
     public const string ExtraTitle = "extra_title";
     public const string ExtraBody = "extra_body";
     public const string ExtraChannelId = "extra_channel_id";
+
+    public static string GetChannelId(bool playSound, bool vibrate) =>
+        $"{ChannelPrefix}s{(playSound ? 1 : 0)}_v{(vibrate ? 1 : 0)}";
+
+    public static void EnsureChannels(Context context)
+    {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(26))
+            return;
+
+        var manager = context.GetSystemService(Context.NotificationService) as NotificationManager;
+        if (manager is null)
+            return;
+
+        // Na Android 8+ dźwięk i wibracja są niemutowalne w kanale — 4 stałe kanały dla kombinacji ustawień
+        CreateChannel(manager, playSound: false, vibrate: false, "Przerwa (ciche)");
+        CreateChannel(manager, playSound: false, vibrate: true, "Przerwa (wibracja)");
+        CreateChannel(manager, playSound: true, vibrate: false, "Przerwa (dźwięk)");
+        CreateChannel(manager, playSound: true, vibrate: true, "Przerwa (dźwięk i wibracja)");
+    }
+
+    private static void CreateChannel(NotificationManager manager, bool playSound, bool vibrate, string name)
+    {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(26))
+            return;
+
+        var id = GetChannelId(playSound, vibrate);
+        if (manager.GetNotificationChannel(id) is not null)
+            return;
+
+        var channel = new NotificationChannel(id, name, NotificationImportance.High);
+        channel.EnableVibration(vibrate);
+
+        if (!playSound)
+            channel.SetSound(null, null);
+
+        manager.CreateNotificationChannel(channel);
+    }
 
     public override void OnReceive(Context? context, Intent? intent)
     {
         if (context is null || intent is null)
             return;
 
+        EnsureChannels(context);
+
+        var manager = NotificationManagerCompat.From(context);
+        if (manager is null || !manager.AreNotificationsEnabled())
+            return;
+
         var title = intent.GetStringExtra(ExtraTitle) ?? "Koniec przerwy";
         var body = intent.GetStringExtra(ExtraBody) ?? "Czas na kolejną serię.";
-        var channelId = intent.GetStringExtra(ExtraChannelId) ?? "rest_s1_v1";
+        var channelId = intent.GetStringExtra(ExtraChannelId) ?? GetChannelId(playSound: true, vibrate: true);
 
         var flags = OperatingSystem.IsAndroidVersionAtLeast(23)
             ? PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable
@@ -30,14 +74,12 @@ public sealed class RestTimerAlarmReceiver : BroadcastReceiver
         PendingIntent? contentIntent = null;
         if (launchIntent is not null)
         {
-            launchIntent.SetFlags(ActivityFlags.SingleTop | ActivityFlags.ClearTop);
+            launchIntent.AddFlags(ActivityFlags.SingleTop | ActivityFlags.ClearTop);
             contentIntent = PendingIntent.GetActivity(context, NotificationId, launchIntent, flags);
         }
 
-        var iconRes = context.ApplicationInfo?.Icon ?? global::Android.Resource.Drawable.IcDialogInfo;
-
         var builder = new NotificationCompat.Builder(context, channelId);
-        builder.SetSmallIcon(iconRes);
+        builder.SetSmallIcon(Resource.Drawable.ic_stat_setflow);
         builder.SetContentTitle(title);
         builder.SetContentText(body);
         builder.SetPriority(NotificationCompat.PriorityHigh);
@@ -53,7 +95,7 @@ public sealed class RestTimerAlarmReceiver : BroadcastReceiver
 
         try
         {
-            NotificationManagerCompat.From(context)?.Notify(NotificationId, notification);
+            manager.Notify(NotificationId, notification);
         }
         catch (SecurityException)
         {

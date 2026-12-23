@@ -15,7 +15,14 @@ public partial class PlanEditorPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await _viewModel.LoadAsync();
+        try
+        {
+            await _viewModel.LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("Błąd odczytu", ex.Message, "OK");
+        }
     }
 
     private void OnMoveUpClicked(object? sender, EventArgs e)

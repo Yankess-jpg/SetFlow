@@ -21,14 +21,14 @@
     </Style>
 
     <Style TargetType="Border">
-        <Setter Property="Stroke" Value="{StaticResource BorderHairline}" />
+        <Setter Property="Stroke" Value="{StaticResource BorderHairlineBrush}" />
         <Setter Property="StrokeShape" Value="RoundRectangle 10" />
         <Setter Property="StrokeThickness" Value="1" />
     </Style>
 
     <Style TargetType="Border" x:Key="CardBorder">
         <Setter Property="BackgroundColor" Value="{StaticResource BgSurface}" />
-        <Setter Property="Stroke" Value="{StaticResource BorderHairline}" />
+        <Setter Property="Stroke" Value="{StaticResource BorderHairlineBrush}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape" Value="RoundRectangle 10" />
         <Setter Property="Padding" Value="14" />
@@ -36,7 +36,7 @@
 
     <Style TargetType="Border" x:Key="ElevatedCardBorder">
         <Setter Property="BackgroundColor" Value="{StaticResource BgElevated}" />
-        <Setter Property="Stroke" Value="{StaticResource BorderHairline}" />
+        <Setter Property="Stroke" Value="{StaticResource BorderHairlineBrush}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape" Value="RoundRectangle 10" />
         <Setter Property="Padding" Value="14" />
@@ -44,7 +44,7 @@
 
     <Style TargetType="Border" x:Key="ChipBorder">
         <Setter Property="BackgroundColor" Value="{StaticResource BgElevated}" />
-        <Setter Property="Stroke" Value="{StaticResource BorderHairline}" />
+        <Setter Property="Stroke" Value="{StaticResource BorderHairlineBrush}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape" Value="RoundRectangle 6" />
         <Setter Property="Padding" Value="8,4" />

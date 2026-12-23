@@ -277,7 +277,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
 
 ### Faza 10: Kopia zapasowa V2, testy i audyt końcowy
 
-#### - [ ] T23 — `BackupService` V2 (JSON `v2` + kompatybilność z `v1` + CSV pomiarów)
+#### - [x] T23 — `BackupService` V2 (JSON `v2` + kompatybilność z `v1` + CSV pomiarów)
 - **Tryb:** pojedynczo
 - **Zakres:**
   - podnieś format eksportu JSON do `schemaVersion: 2` (uwzględniając `EffortValue`, notatki ćwiczeń/serii/sesji oraz tabelę `BodyMeasurementEntity`),
@@ -286,7 +286,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
   - zastosuj zasady naturalnej polszczyzny z `AGENTS.md` (opcjonalnie skill `unslop`).
 - **Done gdy:** zarówno kopia `v1`, jak i `v2` importują się poprawnie bez duplikatów i bez utraty danych.
 
-#### - [ ] T24 — Testy jednostkowe (`xUnit`), stany puste i finalny przegląd
+#### - [x] T24 — Testy jednostkowe (`xUnit`), stany puste i finalny przegląd
 - **Tryb:** pojedynczo
 - **Zakres:**
   - dodaj testy jednostkowe `xUnit` dla: `BodyMetricsCalculator`, `ActivityCalendarCalculator` (serie dni, serie tygodniowe, przejście miesiąca/roku, puste dni), helpera RPE/RIR oraz importu JSON `v1` → `v2`,

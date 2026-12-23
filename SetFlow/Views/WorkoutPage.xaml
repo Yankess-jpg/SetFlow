@@ -51,7 +51,7 @@
                                         <TapGestureRecognizer Tapped="OnStartPlanTapped" />
                                     </Border.GestureRecognizers>
                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalOptions="Center">
-                                        <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentColor}" VerticalOptions="Center" />
+                                        <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentBrush}" VerticalOptions="Center" />
                                         <Label Grid.Column="1"
                                                Text="{Binding Name}"
                                                FontFamily="OpenSansSemibold"
@@ -79,7 +79,7 @@
                                 Text="Porzuć"
                                 Style="{StaticResource DangerButton}"
                                 Padding="12,6"
-                                MinimumHeightRequest="38"
+                                MinimumHeightRequest="44"
                                 FontSize="12"
                                 Command="{Binding AbandonWorkoutCommand}" />
                     </Grid>
@@ -113,7 +113,7 @@
                                     <VerticalStackLayout Spacing="10">
                                         <!-- Nagłówek ćwiczenia -->
                                         <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" VerticalOptions="Center">
-                                            <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentColor}" VerticalOptions="Center" />
+                                            <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentBrush}" VerticalOptions="Center" />
                                             <VerticalStackLayout Grid.Column="1" Spacing="1">
                                                 <Label Text="{Binding Name}"
                                                        FontFamily="OpenSansSemibold"
@@ -136,7 +136,9 @@
                                             <Border Grid.Column="3"
                                                     BackgroundColor="Transparent"
                                                     StrokeThickness="0"
-                                                    Padding="6"
+                                                    Padding="12,10"
+                                                    MinimumWidthRequest="44"
+                                                    MinimumHeightRequest="44"
                                                     VerticalOptions="Center">
                                                 <Border.GestureRecognizers>
                                                     <TapGestureRecognizer Tapped="OnEditExerciseNoteTapped" />
@@ -153,7 +155,7 @@
                                         </Grid>
 
                                         <!-- Nagłówek tabeli serii -->
-                                        <Grid ColumnDefinitions="34,*,62,56,40,28" ColumnSpacing="4">
+                                        <Grid ColumnDefinitions="40,*,60,54,44,34" ColumnSpacing="4">
                                             <Label Grid.Column="0" Text="SET" Style="{StaticResource KpiLabel}" HorizontalTextAlignment="Center" />
                                             <Label Grid.Column="1" Text="POPRZ." Style="{StaticResource KpiLabel}" />
                                             <Label Grid.Column="2" Text="KG" Style="{StaticResource KpiLabel}" HorizontalTextAlignment="Center" />
@@ -169,7 +171,7 @@
                                             <BindableLayout.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:WorkoutSetRowViewModel">
                                                     <VerticalStackLayout Spacing="4">
-                                                        <Grid ColumnDefinitions="34,*,62,56,40,28" ColumnSpacing="4" VerticalOptions="Center">
+                                                        <Grid ColumnDefinitions="40,*,60,54,44,34" ColumnSpacing="4" VerticalOptions="Center">
                                                             <!-- Numer serii / rozgrzewka (R) -->
                                                             <Button Grid.Column="0"
                                                                     Text="{Binding SetBadgeText}"
@@ -181,9 +183,9 @@
                                                                     FontSize="12"
                                                                     CornerRadius="6"
                                                                     Padding="0"
-                                                                    HeightRequest="38"
-                                                                    MinimumHeightRequest="38"
-                                                                    MinimumWidthRequest="34"
+                                                                    HeightRequest="44"
+                                                                    MinimumHeightRequest="44"
+                                                                    MinimumWidthRequest="40"
                                                                     Clicked="OnToggleWarmupClicked" />
 
                                                             <Label Grid.Column="1"
@@ -198,9 +200,10 @@
                                                                        Placeholder="0"
                                                                        Style="{StaticResource NumericEntry}"
                                                                        FontSize="14"
-                                                                       HeightRequest="38"
-                                                                       MinimumHeightRequest="38"
-                                                                       BackgroundColor="Transparent" />
+                                                                       HeightRequest="44"
+                                                                       MinimumHeightRequest="44"
+                                                                       BackgroundColor="Transparent"
+                                                                       Unfocused="OnWeightEntryUnfocused" />
                                                             </Border>
 
                                                             <Border Grid.Column="3" Style="{StaticResource ChipBorder}" Padding="2,0" StrokeShape="RoundRectangle 7">
@@ -208,8 +211,8 @@
                                                                        Placeholder="0"
                                                                        Style="{StaticResource NumericEntry}"
                                                                        FontSize="14"
-                                                                       HeightRequest="38"
-                                                                       MinimumHeightRequest="38"
+                                                                       HeightRequest="44"
+                                                                       MinimumHeightRequest="44"
                                                                        BackgroundColor="Transparent" />
                                                             </Border>
 
@@ -223,9 +226,9 @@
                                                                     FontSize="11"
                                                                     CornerRadius="6"
                                                                     Padding="0"
-                                                                    HeightRequest="38"
-                                                                    MinimumHeightRequest="38"
-                                                                    MinimumWidthRequest="40"
+                                                                    HeightRequest="44"
+                                                                    MinimumHeightRequest="44"
+                                                                    MinimumWidthRequest="44"
                                                                     Clicked="OnToggleCompletedClicked" />
 
                                                             <Button Grid.Column="5"
@@ -233,18 +236,19 @@
                                                                     TextColor="{StaticResource TextMuted}"
                                                                     BackgroundColor="Transparent"
                                                                     BorderWidth="0"
-                                                                    FontSize="16"
+                                                                    FontSize="18"
                                                                     Padding="0"
-                                                                    HeightRequest="38"
-                                                                    MinimumHeightRequest="38"
-                                                                    MinimumWidthRequest="28"
+                                                                    HeightRequest="44"
+                                                                    MinimumHeightRequest="44"
+                                                                    MinimumWidthRequest="34"
                                                                     Clicked="OnRemoveSetClicked" />
                                                         </Grid>
 
                                                         <!-- Dyskretny pod-wiersz RPE/RIR i notatki serii (bez rozpychania kolumn) -->
-                                                        <HorizontalStackLayout Padding="38,0,0,2" Spacing="8" VerticalOptions="Center">
+                                                        <HorizontalStackLayout Padding="44,0,0,2" Spacing="10" VerticalOptions="Center">
                                                             <Border Style="{StaticResource ChipBorder}"
-                                                                    Padding="8,3"
+                                                                    Padding="10,6"
+                                                                    MinimumHeightRequest="34"
                                                                     IsVisible="{Binding ShowEffortBadge}">
                                                                 <Border.GestureRecognizers>
                                                                     <TapGestureRecognizer Tapped="OnPickEffortTapped" />
@@ -255,7 +259,7 @@
                                                                        FontSize="11" />
                                                             </Border>
 
-                                                            <HorizontalStackLayout Spacing="4" VerticalOptions="Center">
+                                                            <HorizontalStackLayout Spacing="4" Padding="6,6" VerticalOptions="Center">
                                                                 <HorizontalStackLayout.GestureRecognizers>
                                                                     <TapGestureRecognizer Tapped="OnEditSetNoteTapped" />
                                                                 </HorizontalStackLayout.GestureRecognizers>
@@ -282,8 +286,8 @@
 
                                         <Button Text="Dodaj serię"
                                                 Style="{StaticResource SecondaryButton}"
-                                                MinimumHeightRequest="38"
-                                                Padding="10,6"
+                                                MinimumHeightRequest="42"
+                                                Padding="10,8"
                                                 FontSize="13"
                                                 Clicked="OnAddSetClicked" />
                                     </VerticalStackLayout>
@@ -346,14 +350,14 @@
                         FontFamily="{StaticResource MonoFont}"
                         FontSize="11"
                         Padding="7,4"
-                        MinimumHeightRequest="36"
+                        MinimumHeightRequest="42"
                         Command="{Binding TimerMinus15Command}" />
                 <Button Grid.Column="2"
                         Text="{Binding PauseResumeText}"
                         Style="{StaticResource SecondaryButton}"
                         FontSize="11"
                         Padding="7,4"
-                        MinimumHeightRequest="36"
+                        MinimumHeightRequest="42"
                         Command="{Binding TimerTogglePauseCommand}" />
                 <Button Grid.Column="3"
                         Text="+30 s"
@@ -361,14 +365,14 @@
                         FontFamily="{StaticResource MonoFont}"
                         FontSize="11"
                         Padding="7,4"
-                        MinimumHeightRequest="36"
+                        MinimumHeightRequest="42"
                         Command="{Binding TimerPlus30Command}" />
                 <Button Grid.Column="4"
                         Text="Pomiń"
                         Style="{StaticResource DangerButton}"
                         FontSize="11"
                         Padding="7,4"
-                        MinimumHeightRequest="36"
+                        MinimumHeightRequest="42"
                         Command="{Binding TimerSkipCommand}" />
             </Grid>
         </Border>

@@ -25,11 +25,13 @@ public sealed class BackupService
         var filePath = Path.Combine(FileSystem.CacheDirectory, fileName);
 
         await File.WriteAllTextAsync(filePath, json, Encoding.UTF8);
+        CleanupStaleCacheFiles();
 
         await Share.Default.RequestAsync(new ShareFileRequest
         {
             Title = "Eksport kopii zapasowej SetFlow (JSON)",
-            File = new ShareFile(filePath, "application/json")
+            File = new ShareFile(filePath, "application/json"),
+            PresentationSourceBounds = GetPresentationBounds()
         });
 
         return fileName;
@@ -41,7 +43,7 @@ public sealed class BackupService
         {
             { DevicePlatform.Android, new[] { "application/json", "*/*" } },
             { DevicePlatform.iOS, new[] { "public.json", "public.plain-text" } },
-            { DevicePlatform.MacCatalyst, new[] { "public.json" } },
+            { DevicePlatform.MacCatalyst, new[] { "public.json", "public.plain-text" } },
             { DevicePlatform.WinUI, new[] { ".json" } }
         });
 
@@ -77,13 +79,62 @@ public sealed class BackupService
         var filePath = Path.Combine(FileSystem.CacheDirectory, fileName);
 
         await File.WriteAllTextAsync(filePath, csv, Utf8Bom);
+        CleanupStaleCacheFiles();
 
         await Share.Default.RequestAsync(new ShareFileRequest
         {
             Title = "Eksport historii SetFlow (CSV)",
-            File = new ShareFile(filePath, "text/csv")
+            File = new ShareFile(filePath, "text/csv"),
+            PresentationSourceBounds = GetPresentationBounds()
         });
 
         return fileName;
+    }
+
+    public async Task<string> ExportMeasurementsCsvAsync()
+    {
+        var measurements = await _database.GetBodyMeasurementsAsync();
+        var csv = CsvExporter.BuildMeasurementsCsv(measurements);
+        var fileName = $"setflow-pomiary-{DateTimeOffset.Now:yyyyMMdd-HHmmss}.csv";
+        var filePath = Path.Combine(FileSystem.CacheDirectory, fileName);
+
+        await File.WriteAllTextAsync(filePath, csv, Utf8Bom);
+        CleanupStaleCacheFiles();
+
+        await Share.Default.RequestAsync(new ShareFileRequest
+        {
+            Title = "Eksport pomiarów SetFlow (CSV)",
+            File = new ShareFile(filePath, "text/csv"),
+            PresentationSourceBounds = GetPresentationBounds()
+        });
+
+        return fileName;
+    }
+
+    private static Rect GetPresentationBounds()
+    {
+        var page = Application.Current?.Windows.FirstOrDefault()?.Page;
+        if (page is not null && page.Width > 0 && page.Height > 0)
+            return new Rect(page.Width / 2.0, page.Height / 2.0, 1, 1);
+
+        return new Rect(0, 0, 1, 1);
+    }
+
+    private static void CleanupStaleCacheFiles()
+    {
+        try
+        {
+            var cutoff = DateTime.UtcNow.AddHours(-1);
+            foreach (var file in Directory.EnumerateFiles(FileSystem.CacheDirectory, "setflow-*"))
+            {
+                var info = new FileInfo(file);
+                if (info.LastWriteTimeUtc < cutoff)
+                    info.Delete();
+            }
+        }
+        catch
+        {
+            // Ignoruj błędy sprzątania pamięci podręcznej
+        }
     }
 }

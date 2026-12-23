@@ -6,6 +6,7 @@ public partial class WorkoutPage : ContentPage
 {
     private readonly WorkoutViewModel _viewModel;
     private IDispatcherTimer? _uiTimer;
+    private bool _isVisible;
 
     public WorkoutPage(WorkoutViewModel viewModel)
     {
@@ -16,13 +17,24 @@ public partial class WorkoutPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        _isVisible = true;
         _viewModel.OnPageAppearing();
-        await _viewModel.LoadAsync();
-        StartUiTimer();
+        try
+        {
+            await _viewModel.LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("Błąd odczytu", ex.Message, "OK");
+        }
+
+        if (_isVisible)
+            StartUiTimer();
     }
 
     protected override void OnDisappearing()
     {
+        _isVisible = false;
         StopUiTimer();
         _viewModel.OnPageDisappearing();
         base.OnDisappearing();
@@ -62,6 +74,12 @@ public partial class WorkoutPage : ContentPage
     {
         if (sender is BindableObject { BindingContext: WorkoutSetRowViewModel row })
             row.ToggleCompleted();
+    }
+
+    private void OnWeightEntryUnfocused(object? sender, FocusEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: WorkoutSetRowViewModel row })
+            row.CommitPendingInputs();
     }
 
     private void OnRemoveSetClicked(object? sender, EventArgs e)

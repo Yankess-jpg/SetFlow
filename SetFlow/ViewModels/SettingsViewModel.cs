@@ -14,6 +14,8 @@ public partial class SettingsViewModel : ObservableObject
     private readonly IRestTimerService _restTimer;
     private readonly ILocalNotificationService _notifications;
     private bool _isLoading;
+    private bool _isBusy;
+    private bool _isCheckingPermission;
 
     [ObservableProperty]
     private int _defaultRestSeconds;
@@ -179,24 +181,48 @@ public partial class SettingsViewModel : ObservableObject
 
     private async Task EnsureNotificationPermissionAsync()
     {
-        var granted = await _notifications.RequestPermissionAsync();
-        if (!granted)
+        if (_isCheckingPermission)
+            return;
+
+        _isCheckingPermission = true;
+        try
         {
-            _isLoading = true;
-            BackgroundNotificationEnabled = false;
-            _settings.BackgroundNotificationEnabled = false;
-            _isLoading = false;
+            var granted = await _notifications.RequestPermissionAsync();
+            if (!BackgroundNotificationEnabled)
+                return;
 
-            if (Shell.Current is not null)
+            if (!granted)
             {
-                await Shell.Current.DisplayAlertAsync(
-                    "Brak zgody na powiadomienia",
-                    "Powiadomienia w tle wymagają zgody systemu. Możesz ją włączyć w ustawieniach telefonu.",
-                    "OK");
-            }
-        }
+                _isLoading = true;
+                try
+                {
+                    BackgroundNotificationEnabled = false;
+                    _settings.BackgroundNotificationEnabled = false;
+                }
+                finally
+                {
+                    _isLoading = false;
+                }
 
-        _restTimer.RescheduleNotification();
+                if (Shell.Current is not null)
+                {
+                    await Shell.Current.DisplayAlertAsync(
+                        "Brak zgody na powiadomienia",
+                        "Powiadomienia w tle wymagają zgody systemu. Możesz ją włączyć w ustawieniach urządzenia.",
+                        "OK");
+                }
+            }
+
+            _restTimer.RescheduleNotification();
+        }
+        catch
+        {
+            // Ignoruj błąd dialogu uprawnień na platformach bez wsparcia
+        }
+        finally
+        {
+            _isCheckingPermission = false;
+        }
     }
 
     partial void OnKeepScreenOnEnabledChanged(bool value)
@@ -237,6 +263,10 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task ExportJsonAsync()
     {
+        if (_isBusy)
+            return;
+
+        _isBusy = true;
         try
         {
             var fileName = await _backupService.ExportJsonAsync();
@@ -247,26 +277,31 @@ public partial class SettingsViewModel : ObservableObject
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync("Błąd eksportu", ex.Message, "OK");
         }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     [RelayCommand]
     private async Task ImportJsonAsync()
     {
-        if (Shell.Current is null)
+        if (_isBusy || Shell.Current is null)
             return;
 
-        var activeSession = await _database.GetActiveSessionAsync();
-        if (activeSession is not null)
-        {
-            await Shell.Current.DisplayAlertAsync(
-                "Aktywny trening",
-                "Zakończ lub porzuć bieżący trening przed importem kopii zapasowej.",
-                "OK");
-            return;
-        }
-
+        _isBusy = true;
         try
         {
+            var activeSession = await _database.GetActiveSessionAsync();
+            if (activeSession is not null)
+            {
+                await Shell.Current.DisplayAlertAsync(
+                    "Aktywny trening",
+                    "Zakończ lub porzuć bieżący trening przed importem kopii zapasowej.",
+                    "OK");
+                return;
+            }
+
             var envelope = await _backupService.PickAndParseJsonBackupAsync();
             if (envelope is null)
                 return;
@@ -292,11 +327,19 @@ public partial class SettingsViewModel : ObservableObject
         {
             await Shell.Current.DisplayAlertAsync("Błąd importu", ex.Message, "OK");
         }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     [RelayCommand]
     private async Task ExportCsvAsync()
     {
+        if (_isBusy)
+            return;
+
+        _isBusy = true;
         try
         {
             var fileName = await _backupService.ExportCsvAsync();
@@ -306,6 +349,33 @@ public partial class SettingsViewModel : ObservableObject
         {
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync("Błąd eksportu CSV", ex.Message, "OK");
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task ExportMeasurementsCsvAsync()
+    {
+        if (_isBusy)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            var fileName = await _backupService.ExportMeasurementsCsvAsync();
+            StatusMessage = $"Przygotowano plik pomiarów CSV: {fileName}";
+        }
+        catch (Exception ex)
+        {
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Błąd eksportu pomiarów", ex.Message, "OK");
+        }
+        finally
+        {
+            _isBusy = false;
         }
     }
 }

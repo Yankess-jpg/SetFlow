@@ -17,6 +17,7 @@ public sealed record ExerciseListItem(
     Color AccentColor)
 {
     public bool HasNotes => !string.IsNullOrWhiteSpace(Notes);
+    public Brush AccentBrush { get; } = new SolidColorBrush(AccentColor);
 }
 
 public partial class ExercisesViewModel : ObservableObject
@@ -24,6 +25,7 @@ public partial class ExercisesViewModel : ObservableObject
     private readonly IDatabaseService _database;
     private int _editingExerciseId;
     private string? _editingSeedKey;
+    private bool _isBusy;
 
     public ObservableCollection<ExerciseListItem> Exercises { get; } = [];
     public IReadOnlyList<MuscleGroupOption> MuscleGroupOptions => MuscleGroupUiHelper.AllOptions;
@@ -109,6 +111,9 @@ public partial class ExercisesViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveExerciseAsync()
     {
+        if (_isBusy)
+            return;
+
         var trimmedName = NameInput.Trim();
         if (string.IsNullOrEmpty(trimmedName))
         {
@@ -117,45 +122,61 @@ public partial class ExercisesViewModel : ObservableObject
             return;
         }
 
-        var entity = new ExerciseEntity
+        _isBusy = true;
+        try
         {
-            Id = _editingExerciseId,
-            Name = trimmedName,
-            MuscleGroup = SelectedMuscleGroup?.Value ?? MuscleGroup.Chest,
-            Notes = string.IsNullOrWhiteSpace(NotesInput) ? null : NotesInput.Trim(),
-            SeedKey = _editingSeedKey,
-            IsArchived = false
-        };
+            var entity = new ExerciseEntity
+            {
+                Id = _editingExerciseId,
+                Name = trimmedName,
+                MuscleGroup = SelectedMuscleGroup?.Value ?? MuscleGroup.Chest,
+                Notes = string.IsNullOrWhiteSpace(NotesInput) ? null : NotesInput.Trim(),
+                SeedKey = _editingSeedKey,
+                IsArchived = false
+            };
 
-        await _database.SaveExerciseAsync(entity);
-        IsFormVisible = false;
-        await LoadAsync();
+            await _database.SaveExerciseAsync(entity);
+            IsFormVisible = false;
+            await LoadAsync();
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     [RelayCommand]
     private async Task DeleteExerciseAsync(ExerciseListItem? item)
     {
-        if (item is null || Shell.Current is null)
+        if (_isBusy || item is null || Shell.Current is null)
             return;
 
-        var confirmed = await Shell.Current.DisplayAlertAsync(
-            "Usuń ćwiczenie",
-            $"Usunąć „{item.Name}”? Jeśli jest używane w planach lub historii, zostanie tylko zarchiwizowane.",
-            "Usuń",
-            "Anuluj");
-
-        if (!confirmed)
-            return;
-
-        var archived = await _database.DeleteExerciseAsync(item.Id);
-        await LoadAsync();
-
-        if (archived)
+        _isBusy = true;
+        try
         {
-            await Shell.Current.DisplayAlertAsync(
-                "Zarchiwizowano",
-                "Ćwiczenie jest używane w planie lub historii, więc zostało ukryte zamiast usunięte.",
-                "OK");
+            var confirmed = await Shell.Current.DisplayAlertAsync(
+                "Usuń ćwiczenie",
+                $"Usunąć „{item.Name}”? Jeśli jest używane w planach lub historii, zostanie tylko zarchiwizowane.",
+                "Usuń",
+                "Anuluj");
+
+            if (!confirmed)
+                return;
+
+            var archived = await _database.DeleteExerciseAsync(item.Id);
+            await LoadAsync();
+
+            if (archived)
+            {
+                await Shell.Current.DisplayAlertAsync(
+                    "Zarchiwizowano",
+                    "Ćwiczenie jest używane w planie lub historii, więc zostało ukryte zamiast usunięte.",
+                    "OK");
+            }
+        }
+        finally
+        {
+            _isBusy = false;
         }
     }
 }

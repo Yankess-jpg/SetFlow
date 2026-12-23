@@ -1,9 +1,20 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using SetFlow.Core.Helpers;
 using SetFlow.Core.Models;
 
 namespace SetFlow.Core.Services;
+
+[JsonSourceGenerationOptions(
+    WriteIndented = true,
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    PropertyNameCaseInsensitive = true)]
+[JsonSerializable(typeof(BackupEnvelope))]
+public partial class BackupJsonContext : JsonSerializerContext
+{
+}
 
 public sealed class BackupEnvelope
 {
@@ -32,17 +43,10 @@ public static class BackupSerializer
         "sets"
     ];
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        PropertyNameCaseInsensitive = true
-    };
-
     public static string SerializeJson(BackupEnvelope envelope)
     {
         envelope.SchemaVersion ??= BackupEnvelope.CurrentSchemaVersion;
-        return JsonSerializer.Serialize(envelope, JsonOptions);
+        return JsonSerializer.Serialize(envelope, BackupJsonContext.Default.BackupEnvelope);
     }
 
     public static BackupEnvelope DeserializeAndValidateJson(string json)
@@ -50,7 +54,7 @@ public static class BackupSerializer
         if (string.IsNullOrWhiteSpace(json))
             throw new InvalidDataException("Plik kopii zapasowej jest pusty.");
 
-        bool hasSchemaVersionKey;
+        bool hasNonNullSchemaVersionKey;
         bool hasAnyMvpSection;
         try
         {
@@ -58,8 +62,9 @@ public static class BackupSerializer
             if (doc.RootElement.ValueKind != JsonValueKind.Object)
                 throw new InvalidDataException("Nieprawidłowy format JSON — oczekiwano obiektu.");
 
-            hasSchemaVersionKey = doc.RootElement.EnumerateObject()
-                .Any(p => string.Equals(p.Name, "schemaVersion", StringComparison.OrdinalIgnoreCase));
+            hasNonNullSchemaVersionKey = doc.RootElement.EnumerateObject()
+                .Any(p => string.Equals(p.Name, "schemaVersion", StringComparison.OrdinalIgnoreCase)
+                          && p.Value.ValueKind == JsonValueKind.Number);
 
             hasAnyMvpSection = doc.RootElement.EnumerateObject()
                 .Any(p => KnownMvpSectionKeys.Any(k => string.Equals(p.Name, k, StringComparison.OrdinalIgnoreCase)));
@@ -69,13 +74,13 @@ public static class BackupSerializer
             throw new InvalidDataException($"Nieprawidłowy format JSON: {ex.Message}", ex);
         }
 
-        if (!hasSchemaVersionKey && !hasAnyMvpSection)
+        if (!hasNonNullSchemaVersionKey && !hasAnyMvpSection)
             throw new InvalidDataException("Plik nie zawiera pola schemaVersion ani danych kopii SetFlow.");
 
         BackupEnvelope? envelope;
         try
         {
-            envelope = JsonSerializer.Deserialize<BackupEnvelope>(json, JsonOptions);
+            envelope = JsonSerializer.Deserialize(json, BackupJsonContext.Default.BackupEnvelope);
         }
         catch (JsonException ex)
         {
@@ -111,6 +116,12 @@ public static class BackupSerializer
         var planIds = envelope.Plans.Select(p => p.Id).ToHashSet();
         var sessionIds = envelope.Sessions.Select(s => s.Id).ToHashSet();
 
+        foreach (var ex in envelope.Exercises)
+        {
+            if (!Enum.IsDefined(typeof(MuscleGroup), ex.MuscleGroup))
+                throw new InvalidDataException($"Ćwiczenie (ID: {ex.Id}) ma nieznaną partię mięśniową ({(int)ex.MuscleGroup}).");
+        }
+
         foreach (var pe in envelope.PlanExercises)
         {
             if (!planIds.Contains(pe.PlanId))
@@ -135,6 +146,8 @@ public static class BackupSerializer
                 throw new InvalidDataException($"Seria (ID: {set.Id}) ma nieprawidłowy ciężar ({set.WeightKg}).");
             if (set.Reps < 0)
                 throw new InvalidDataException($"Seria (ID: {set.Id}) ma ujemną liczbę powtórzeń ({set.Reps}).");
+            if (set.EffortMode.HasValue && !Enum.IsDefined(typeof(EffortMode), set.EffortMode.Value))
+                throw new InvalidDataException($"Seria (ID: {set.Id}) ma nieznany tryb wysiłku ({(int)set.EffortMode.Value}).");
             if (set.EffortValue.HasValue && (!double.IsFinite(set.EffortValue.Value) || set.EffortValue.Value < 0))
                 throw new InvalidDataException($"Seria (ID: {set.Id}) ma nieprawidłową wartość wysiłku ({set.EffortValue.Value}).");
         }
@@ -173,7 +186,36 @@ public static class BackupSerializer
 
 public static class CsvExporter
 {
-    public const string Header = "DataUtc;Plan;Cwiczenie;Partia;CiezarKg;Powtorzenia;Rozgrzewka;Notatki";
+    private const string CrLf = "\r\n";
+    private const string ExcelDateFormat = "yyyy-MM-dd HH:mm:ss";
+
+    public const string Header = "DataUtc;Plan;Cwiczenie;Partia;CiezarKg;Powtorzenia;Rozgrzewka;WysilekTryb;WysilekWartosc;Notatki;NotatkaSerii";
+    public const string MeasurementsHeader = "DataUtc;WagaKg;PasCm;KlatkaCm;BicepsCm;UdoCm;BiodraCm;Notatki";
+
+    public static string BuildMeasurementsCsv(IReadOnlyList<BodyMeasurementEntity> measurements)
+    {
+        var sb = new StringBuilder();
+        sb.Append(MeasurementsHeader).Append(CrLf);
+
+        foreach (var m in measurements.OrderBy(x => x.MeasuredAtUtc).ThenBy(x => x.Id))
+        {
+            var fields = new[]
+            {
+                EscapeField(m.MeasuredAtUtc.ToUniversalTime().ToString(ExcelDateFormat, CultureInfo.InvariantCulture)),
+                m.WeightKg.HasValue ? EscapeField(WeightParser.FormatKg(m.WeightKg.Value)) : string.Empty,
+                m.WaistCm.HasValue ? EscapeField(WeightParser.FormatKg(m.WaistCm.Value)) : string.Empty,
+                m.ChestCm.HasValue ? EscapeField(WeightParser.FormatKg(m.ChestCm.Value)) : string.Empty,
+                m.BicepCm.HasValue ? EscapeField(WeightParser.FormatKg(m.BicepCm.Value)) : string.Empty,
+                m.ThighCm.HasValue ? EscapeField(WeightParser.FormatKg(m.ThighCm.Value)) : string.Empty,
+                m.HipsCm.HasValue ? EscapeField(WeightParser.FormatKg(m.HipsCm.Value)) : string.Empty,
+                EscapeField(m.Note ?? string.Empty)
+            };
+
+            sb.Append(string.Join(';', fields)).Append(CrLf);
+        }
+
+        return sb.ToString();
+    }
 
     public static string BuildHistoryCsv(
         IReadOnlyList<WorkoutSessionEntity> completedSessions,
@@ -187,7 +229,7 @@ public static class CsvExporter
             .ToDictionary(g => g.Key, g => g.OrderBy(s => s.ExerciseOrder).ThenBy(s => s.SetOrder).ToList());
 
         var sb = new StringBuilder();
-        sb.AppendLine(Header);
+        sb.Append(Header).Append(CrLf);
 
         foreach (var session in completedSessions
                      .Where(s => s.IsCompleted)
@@ -196,7 +238,9 @@ public static class CsvExporter
             if (!setsBySession.TryGetValue(session.Id, out var sessionSets))
                 continue;
 
-            var dateUtc = (session.FinishedAtUtc ?? session.StartedAtUtc).ToUniversalTime().ToString("O");
+            var dateUtc = (session.FinishedAtUtc ?? session.StartedAtUtc)
+                .ToUniversalTime()
+                .ToString(ExcelDateFormat, CultureInfo.InvariantCulture);
 
             foreach (var set in sessionSets)
             {
@@ -204,6 +248,15 @@ public static class CsvExporter
                 var exerciseName = exercise?.Name ?? string.Empty;
                 var muscleLabel = exercise is not null
                     ? MuscleGroupLabels.GetPolishName(exercise.MuscleGroup)
+                    : string.Empty;
+                var effortModeLabel = set.EffortMode switch
+                {
+                    EffortMode.Rpe => "RPE",
+                    EffortMode.Rir => "RIR",
+                    _ => string.Empty
+                };
+                var effortValueText = set.EffortValue.HasValue
+                    ? EscapeField(WeightParser.FormatKg(set.EffortValue.Value))
                     : string.Empty;
 
                 var fields = new[]
@@ -213,12 +266,15 @@ public static class CsvExporter
                     EscapeField(exerciseName),
                     EscapeField(muscleLabel),
                     EscapeField(WeightParser.FormatKg(set.WeightKg)),
-                    set.Reps.ToString(),
+                    set.Reps.ToString(CultureInfo.InvariantCulture),
                     set.IsWarmup ? "1" : "0",
-                    EscapeField(session.Notes ?? string.Empty)
+                    EscapeField(effortModeLabel),
+                    effortValueText,
+                    EscapeField(session.Notes ?? string.Empty),
+                    EscapeField(set.Note ?? string.Empty)
                 };
 
-                sb.AppendLine(string.Join(';', fields));
+                sb.Append(string.Join(';', fields)).Append(CrLf);
             }
         }
 
@@ -231,8 +287,13 @@ public static class CsvExporter
             return string.Empty;
 
         var sanitized = value;
-        if (sanitized[0] is '=' or '+' or '-' or '@' or '\t' or '\r')
+        var trimmed = sanitized.TrimStart(' ');
+        var first = trimmed.Length > 0 ? trimmed[0] : sanitized[0];
+        if (sanitized[0] is '=' or '+' or '-' or '@' or '\t' or '\r' or '\n'
+            || first is '=' or '+' or '-' or '@' or '\t' or '\r' or '\n')
+        {
             sanitized = "'" + sanitized;
+        }
 
         if (sanitized.Contains(';') || sanitized.Contains('"') || sanitized.Contains('\n') || sanitized.Contains('\r'))
             return "\"" + sanitized.Replace("\"", "\"\"") + "\"";

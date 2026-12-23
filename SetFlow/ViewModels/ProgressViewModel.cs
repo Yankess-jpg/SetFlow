@@ -23,7 +23,10 @@ public sealed record SessionHistoryItem(
     string Title,
     string DateText,
     string SummaryText,
-    Color AccentColor);
+    Color AccentColor)
+{
+    public Brush AccentBrush { get; } = new SolidColorBrush(AccentColor);
+}
 
 public sealed record BodyMeasurementListItem(
     BodyMeasurementEntity Entity,
@@ -62,6 +65,10 @@ public partial class ProgressViewModel : ObservableObject
     private int _displayYear;
     private int _displayMonth;
     private DateOnly? _selectedActivityDate;
+    private int _chartRequestVersion;
+    private bool _isLoading;
+    private bool _isBusy;
+    private bool _suppressExerciseChange;
 
     public LineChartDrawable ChartDrawable { get; } = new();
     public LineChartDrawable BodyChartDrawable { get; } = new() { LineColor = Color.FromArgb("#60A5FA") };
@@ -70,6 +77,7 @@ public partial class ProgressViewModel : ObservableObject
     public event EventHandler? ChartUpdated;
     public event EventHandler? BodyChartUpdated;
     public event EventHandler? HeatmapUpdated;
+    public event EventHandler? CalendarUpdated;
 
     public ObservableCollection<ExerciseEntity> Exercises { get; } = [];
     public ObservableCollection<SessionHistoryItem> CompletedSessions { get; } = [];
@@ -104,7 +112,11 @@ public partial class ProgressViewModel : ObservableObject
     [ObservableProperty] private ExerciseEntity? _selectedExercise;
     [ObservableProperty] private ProgressMetric _selectedMetric = ProgressMetric.EstimatedOneRepMax;
     [ObservableProperty] private string _metricLabel = "Epley 1RM";
-    [ObservableProperty] private Color _metricAccentColor = Color.FromArgb("#34D399");
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MetricAccentBrush))]
+    private Color _metricAccentColor = Color.FromArgb("#34D399");
+
+    public Brush MetricAccentBrush => new SolidColorBrush(MetricAccentColor);
     [ObservableProperty] private bool _hasRecords;
     [ObservableProperty] private string _prMaxWeightText = "— kg";
     [ObservableProperty] private string _prMaxWeightSubText = "brak serii";
@@ -197,7 +209,11 @@ public partial class ProgressViewModel : ObservableObject
             ChartUpdated?.Invoke(this, EventArgs.Empty);
     }
 
-    partial void OnSelectedExerciseChanged(ExerciseEntity? value) => _ = RefreshChartAndRecordsAsync();
+    partial void OnSelectedExerciseChanged(ExerciseEntity? value)
+    {
+        if (!_suppressExerciseChange)
+            _ = RefreshChartAndRecordsAsync();
+    }
 
     partial void OnSelectedMetricChanged(ProgressMetric value)
     {
@@ -216,54 +232,87 @@ public partial class ProgressViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadAsync()
     {
-        var previousExerciseId = SelectedExercise?.Id;
+        if (_isLoading)
+            return;
 
-        var allExercises = await _database.GetExercisesAsync(includeArchived: true);
-        _exerciseMap = allExercises.ToDictionary(e => e.Id);
-
-        Exercises.Clear();
-        foreach (var ex in allExercises.Where(e => !e.IsArchived))
-            Exercises.Add(ex);
-
-        _completedSessions = await _database.GetCompletedSessionsAsync();
-
-        _allCompletedSessionSets = await _database.GetSetsForSessionsAsync(_completedSessions.Select(s => s.Id).ToList());
-        var setsBySession = _allCompletedSessionSets
-            .GroupBy(s => s.SessionId)
-            .ToDictionary(g => g.Key, g => g.ToList());
-
-        CompletedSessions.Clear();
-        foreach (var session in _completedSessions)
+        _isLoading = true;
+        try
         {
-            var sets = setsBySession.TryGetValue(session.Id, out var sessionSets) ? sessionSets : [];
-            var completedSets = sets.Count(s => s.IsCompleted);
-            var volume = _calculator.CalculateWorkingVolume(sets);
+            var previousExerciseId = SelectedExercise?.Id;
 
-            var accent = Color.FromArgb("#9A9AA2");
-            var firstSet = sets.OrderBy(s => s.ExerciseOrder).FirstOrDefault();
-            if (firstSet is not null && _exerciseMap.TryGetValue(firstSet.ExerciseId, out var ex))
-                accent = MuscleGroupUiHelper.GetAccentColor(ex.MuscleGroup);
+            var allExercises = await _database.GetExercisesAsync(includeArchived: true);
+            _exerciseMap = allExercises.ToDictionary(e => e.Id);
 
-            var localDate = (session.FinishedAtUtc ?? session.StartedAtUtc).ToLocalTime();
-            CompletedSessions.Add(new SessionHistoryItem(
-                session.Id,
-                session.PlanNameSnapshot,
-                localDate.ToString("dd.MM.yyyy · HH:mm"),
-                $"{completedSets} s. · {WeightParser.FormatKg(volume)} kg",
-                accent));
-        }
+            _completedSessions = await _database.GetCompletedSessionsAsync();
 
-        HasNoSessions = CompletedSessions.Count == 0;
+            _allCompletedSessionSets = await _database.GetSetsForSessionsAsync(_completedSessions.Select(s => s.Id).ToList());
+            var exerciseIdsWithHistory = _allCompletedSessionSets
+                .Where(s => s.IsCompleted)
+                .Select(s => s.ExerciseId)
+                .ToHashSet();
 
-        if (previousExerciseId.HasValue)
-            SelectedExercise = Exercises.FirstOrDefault(e => e.Id == previousExerciseId.Value) ?? Exercises.FirstOrDefault();
-        else if (SelectedExercise is null && Exercises.Count > 0)
-            SelectedExercise = Exercises[0];
-        else
+            var visibleExercises = allExercises
+                .Where(e => !e.IsArchived || exerciseIdsWithHistory.Contains(e.Id))
+                .ToList();
+
+            var existingIds = Exercises.Select(e => e.Id).ToList();
+            var nextIds = visibleExercises.Select(e => e.Id).ToList();
+
+            _suppressExerciseChange = true;
+            try
+            {
+                if (!existingIds.SequenceEqual(nextIds))
+                {
+                    Exercises.Clear();
+                    foreach (var ex in visibleExercises)
+                        Exercises.Add(ex);
+                }
+
+                if (previousExerciseId.HasValue)
+                    SelectedExercise = Exercises.FirstOrDefault(e => e.Id == previousExerciseId.Value) ?? Exercises.FirstOrDefault();
+                else if (SelectedExercise is null && Exercises.Count > 0)
+                    SelectedExercise = Exercises[0];
+            }
+            finally
+            {
+                _suppressExerciseChange = false;
+            }
+
+            var setsBySession = _allCompletedSessionSets
+                .GroupBy(s => s.SessionId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            CompletedSessions.Clear();
+            foreach (var session in _completedSessions)
+            {
+                var sets = setsBySession.TryGetValue(session.Id, out var sessionSets) ? sessionSets : [];
+                var completedSets = sets.Count(s => s.IsCompleted);
+                var volume = _calculator.CalculateWorkingVolume(sets);
+
+                var accent = Color.FromArgb("#9A9AA2");
+                var firstSet = sets.OrderBy(s => s.ExerciseOrder).FirstOrDefault();
+                if (firstSet is not null && _exerciseMap.TryGetValue(firstSet.ExerciseId, out var ex))
+                    accent = MuscleGroupUiHelper.GetAccentColor(ex.MuscleGroup);
+
+                var localDate = (session.FinishedAtUtc ?? session.StartedAtUtc).ToLocalTime();
+                CompletedSessions.Add(new SessionHistoryItem(
+                    session.Id,
+                    session.PlanNameSnapshot,
+                    localDate.ToString("dd.MM.yyyy · HH:mm", CultureInfo.InvariantCulture),
+                    $"{completedSets} s. · {WeightParser.FormatKg(volume)} kg",
+                    accent));
+            }
+
+            HasNoSessions = CompletedSessions.Count == 0;
+
             await RefreshChartAndRecordsAsync();
-
-        await LoadMeasurementsAsync();
-        RefreshActivityView();
+            await LoadMeasurementsAsync();
+            RefreshActivityView();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
     }
 
     public void OnHeatmapTapped(PointF point)
@@ -377,6 +426,8 @@ public partial class ProgressViewModel : ObservableObject
                 border,
                 true));
         }
+
+        CalendarUpdated?.Invoke(this, EventArgs.Empty);
     }
 
     private void RefreshSelectedDayDetails()
@@ -391,7 +442,7 @@ public partial class ProgressViewModel : ObservableObject
         }
 
         var date = _selectedActivityDate.Value;
-        SelectedDayTitle = date.ToString("dd.MM.yyyy");
+        SelectedDayTitle = date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
 
         if (!_activityDayMap.TryGetValue(date, out var day) || day.SessionCount == 0)
         {
@@ -427,7 +478,7 @@ public partial class ProgressViewModel : ObservableObject
             var summary = parts.Count > 0 ? string.Join(" · ", parts) : "Tylko notatka";
             MeasurementItems.Add(new BodyMeasurementListItem(
                 m,
-                m.MeasuredAtUtc.ToLocalTime().ToString("dd.MM.yyyy · HH:mm"),
+                m.MeasuredAtUtc.ToLocalTime().ToString("dd.MM.yyyy · HH:mm", CultureInfo.InvariantCulture),
                 summary,
                 m.Note));
         }
@@ -486,7 +537,7 @@ public partial class ProgressViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveMeasurementAsync()
     {
-        if (Shell.Current is null)
+        if (_isBusy || Shell.Current is null)
             return;
 
         if (!TryParseOptionalPositive(InputWeight, "Waga", out var weight) ||
@@ -500,21 +551,22 @@ public partial class ProgressViewModel : ObservableObject
             return;
         }
 
-        var entity = new BodyMeasurementEntity
-        {
-            Id = _editingMeasurementId,
-            MeasuredAtUtc = _editingMeasurementId == 0 ? DateTimeOffset.UtcNow : _editingMeasurementDateUtc,
-            WeightKg = weight,
-            WaistCm = waist,
-            ChestCm = chest,
-            BicepCm = bicep,
-            ThighCm = thigh,
-            HipsCm = hips,
-            Note = string.IsNullOrWhiteSpace(InputMeasurementNote) ? null : InputMeasurementNote.Trim()
-        };
-
+        _isBusy = true;
         try
         {
+            var entity = new BodyMeasurementEntity
+            {
+                Id = _editingMeasurementId,
+                MeasuredAtUtc = _editingMeasurementId == 0 ? DateTimeOffset.UtcNow : _editingMeasurementDateUtc,
+                WeightKg = weight,
+                WaistCm = waist,
+                ChestCm = chest,
+                BicepCm = bicep,
+                ThighCm = thigh,
+                HipsCm = hips,
+                Note = string.IsNullOrWhiteSpace(InputMeasurementNote) ? null : InputMeasurementNote.Trim()
+            };
+
             await _database.SaveBodyMeasurementAsync(entity);
             IsMeasurementFormVisible = false;
             await LoadMeasurementsAsync();
@@ -523,52 +575,77 @@ public partial class ProgressViewModel : ObservableObject
         {
             await Shell.Current.DisplayAlertAsync("Brak danych", ex.Message, "OK");
         }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     [RelayCommand]
     private async Task DeleteMeasurementAsync(BodyMeasurementListItem? item)
     {
-        if (item is null || Shell.Current is null)
+        if (_isBusy || item is null || Shell.Current is null)
             return;
 
-        var confirmed = await Shell.Current.DisplayAlertAsync(
-            "Usuń pomiar",
-            $"Usunąć pomiar z dnia {item.DateText}?",
-            "Usuń",
-            "Anuluj");
+        _isBusy = true;
+        try
+        {
+            var confirmed = await Shell.Current.DisplayAlertAsync(
+                "Usuń pomiar",
+                $"Usunąć pomiar z dnia {item.DateText}?",
+                "Usuń",
+                "Anuluj");
 
-        if (!confirmed)
-            return;
+            if (!confirmed)
+                return;
 
-        await _database.DeleteBodyMeasurementAsync(item.Entity.Id);
-        await LoadMeasurementsAsync();
+            await _database.DeleteBodyMeasurementAsync(item.Entity.Id);
+            await LoadMeasurementsAsync();
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     [RelayCommand]
     private Task OpenSessionDetailAsync(SessionHistoryItem? item) =>
-        item is null ? Task.CompletedTask : Shell.Current.GoToAsync($"sessiondetail?sessionId={item.Id}");
+        item is null || Shell.Current is null
+            ? Task.CompletedTask
+            : Shell.Current.GoToAsync($"sessiondetail?sessionId={item.Id}");
 
     [RelayCommand]
     private async Task DeleteSessionAsync(SessionHistoryItem? item)
     {
-        if (item is null || Shell.Current is null)
+        if (_isBusy || item is null || Shell.Current is null)
             return;
 
-        var confirmed = await Shell.Current.DisplayAlertAsync(
-            "Usuń sesję",
-            $"Usunąć trening „{item.Title}” z dnia {item.DateText}?",
-            "Usuń",
-            "Anuluj");
+        _isBusy = true;
+        try
+        {
+            var confirmed = await Shell.Current.DisplayAlertAsync(
+                "Usuń sesję",
+                $"Usunąć trening „{item.Title}” z dnia {item.DateText}?",
+                "Usuń",
+                "Anuluj");
 
-        if (!confirmed)
-            return;
+            if (!confirmed)
+                return;
 
-        await _database.DeleteSessionAsync(item.Id);
-        await LoadAsync();
+            await _database.DeleteSessionAsync(item.Id);
+            _isBusy = false;
+            await LoadAsync();
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     private async Task RefreshChartAndRecordsAsync()
     {
+        var version = Interlocked.Increment(ref _chartRequestVersion);
+
         if (SelectedExercise is null)
         {
             HasRecords = false;
@@ -583,7 +660,19 @@ public partial class ProgressViewModel : ObservableObject
             return;
         }
 
-        var sets = await _database.GetCompletedSetsForExerciseAsync(SelectedExercise.Id);
+        List<WorkoutSetEntity> sets;
+        try
+        {
+            sets = await _database.GetCompletedSetsForExerciseAsync(SelectedExercise.Id);
+        }
+        catch
+        {
+            return;
+        }
+
+        if (version != Volatile.Read(ref _chartRequestVersion))
+            return;
+
         var pr = _calculator.CalculatePersonalRecords(_completedSessions, sets);
 
         if (pr is null)

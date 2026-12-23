@@ -15,6 +15,7 @@ public sealed record PlanListItem(
 {
     public string ExerciseCountText => $"{ExerciseCount} ćw.";
     public bool HasNotes => !string.IsNullOrWhiteSpace(Notes);
+    public Brush AccentBrush { get; } = new SolidColorBrush(AccentColor);
 }
 
 public partial class PlansViewModel : ObservableObject
@@ -68,15 +69,15 @@ public partial class PlansViewModel : ObservableObject
 
     [RelayCommand]
     private Task CreatePlanAsync() =>
-        Shell.Current.GoToAsync("planeditor");
+        Shell.Current is null ? Task.CompletedTask : Shell.Current.GoToAsync("planeditor");
 
     [RelayCommand]
     private Task EditPlanAsync(PlanListItem? item) =>
-        item is null ? Task.CompletedTask : Shell.Current.GoToAsync($"planeditor?planId={item.Id}");
+        item is null || Shell.Current is null ? Task.CompletedTask : Shell.Current.GoToAsync($"planeditor?planId={item.Id}");
 
     [RelayCommand]
     private Task OpenExercisesAsync() =>
-        Shell.Current.GoToAsync("exercises");
+        Shell.Current is null ? Task.CompletedTask : Shell.Current.GoToAsync("exercises");
 
     [RelayCommand]
     private async Task DeletePlanAsync(PlanListItem? item)

@@ -6,7 +6,7 @@ using Android.Content;
 using Android.OS;
 using AndroidX.Core.App;
 using SetFlow.Platforms.Android;
-#elif IOS
+#elif IOS || MACCATALYST
 using Foundation;
 using UserNotifications;
 #endif
@@ -16,11 +16,7 @@ namespace SetFlow.Services;
 public sealed class LocalNotificationService : ILocalNotificationService
 {
 #if ANDROID
-    private const string ChannelPrefix = "rest_";
     private const int AlarmRequestCode = RestTimerAlarmReceiver.NotificationId;
-
-    private static string GetChannelId(bool playSound, bool vibrate) =>
-        $"{ChannelPrefix}s{(playSound ? 1 : 0)}_v{(vibrate ? 1 : 0)}";
 
     private static PendingIntentFlags GetUpdateFlags() =>
         OperatingSystem.IsAndroidVersionAtLeast(23)
@@ -31,40 +27,6 @@ public sealed class LocalNotificationService : ILocalNotificationService
         OperatingSystem.IsAndroidVersionAtLeast(23)
             ? PendingIntentFlags.NoCreate | PendingIntentFlags.Immutable
             : PendingIntentFlags.NoCreate;
-
-    private static void EnsureChannels(Context context)
-    {
-        if (!OperatingSystem.IsAndroidVersionAtLeast(26))
-            return;
-
-        var manager = context.GetSystemService(Context.NotificationService) as NotificationManager;
-        if (manager is null)
-            return;
-
-        // Na Android 8+ dźwięk i wibracja są niemutowalne w kanale — 4 stałe kanały dla kombinacji ustawień
-        CreateChannel(manager, playSound: false, vibrate: false, "Przerwa (ciche)");
-        CreateChannel(manager, playSound: false, vibrate: true, "Przerwa (wibracja)");
-        CreateChannel(manager, playSound: true, vibrate: false, "Przerwa (dźwięk)");
-        CreateChannel(manager, playSound: true, vibrate: true, "Przerwa (dźwięk i wibracja)");
-    }
-
-    private static void CreateChannel(NotificationManager manager, bool playSound, bool vibrate, string name)
-    {
-        if (!OperatingSystem.IsAndroidVersionAtLeast(26))
-            return;
-
-        var id = GetChannelId(playSound, vibrate);
-        if (manager.GetNotificationChannel(id) is not null)
-            return;
-
-        var channel = new NotificationChannel(id, name, NotificationImportance.High);
-        channel.EnableVibration(vibrate);
-
-        if (!playSound)
-            channel.SetSound(null, null);
-
-        manager.CreateNotificationChannel(channel);
-    }
 
     public async Task<bool> RequestPermissionAsync()
     {
@@ -91,7 +53,7 @@ public sealed class LocalNotificationService : ILocalNotificationService
         bool vibrate)
     {
         var context = global::Android.App.Application.Context;
-        EnsureChannels(context);
+        RestTimerAlarmReceiver.EnsureChannels(context);
 
         var remainingMs = (long)(triggerAtUtc - DateTimeOffset.UtcNow).TotalMilliseconds;
         if (remainingMs <= 0)
@@ -104,13 +66,13 @@ public sealed class LocalNotificationService : ILocalNotificationService
         var intent = new Intent(context, typeof(RestTimerAlarmReceiver));
         intent.PutExtra(RestTimerAlarmReceiver.ExtraTitle, title);
         intent.PutExtra(RestTimerAlarmReceiver.ExtraBody, body);
-        intent.PutExtra(RestTimerAlarmReceiver.ExtraChannelId, GetChannelId(playSound, vibrate));
+        intent.PutExtra(RestTimerAlarmReceiver.ExtraChannelId, RestTimerAlarmReceiver.GetChannelId(playSound, vibrate));
 
         var pendingIntent = PendingIntent.GetBroadcast(context, AlarmRequestCode, intent, GetUpdateFlags());
         if (pendingIntent is null)
             return Task.CompletedTask;
 
-        var triggerAtMillis = Java.Lang.JavaSystem.CurrentTimeMillis() + remainingMs;
+        var triggerAtElapsed = SystemClock.ElapsedRealtime() + remainingMs;
 
         try
         {
@@ -118,21 +80,21 @@ public sealed class LocalNotificationService : ILocalNotificationService
             {
                 var canUseExact = !OperatingSystem.IsAndroidVersionAtLeast(31) || alarmManager.CanScheduleExactAlarms();
                 if (canUseExact)
-                    alarmManager.SetExactAndAllowWhileIdle(AlarmType.RtcWakeup, triggerAtMillis, pendingIntent);
+                    alarmManager.SetExactAndAllowWhileIdle(AlarmType.ElapsedRealtimeWakeup, triggerAtElapsed, pendingIntent);
                 else
-                    alarmManager.SetAndAllowWhileIdle(AlarmType.RtcWakeup, triggerAtMillis, pendingIntent);
+                    alarmManager.SetAndAllowWhileIdle(AlarmType.ElapsedRealtimeWakeup, triggerAtElapsed, pendingIntent);
             }
             else
             {
-                alarmManager.SetExact(AlarmType.RtcWakeup, triggerAtMillis, pendingIntent);
+                alarmManager.SetExact(AlarmType.ElapsedRealtimeWakeup, triggerAtElapsed, pendingIntent);
             }
         }
         catch (Java.Lang.SecurityException)
         {
             if (OperatingSystem.IsAndroidVersionAtLeast(23))
-                alarmManager.SetAndAllowWhileIdle(AlarmType.RtcWakeup, triggerAtMillis, pendingIntent);
+                alarmManager.SetAndAllowWhileIdle(AlarmType.ElapsedRealtimeWakeup, triggerAtElapsed, pendingIntent);
             else
-                alarmManager.Set(AlarmType.RtcWakeup, triggerAtMillis, pendingIntent);
+                alarmManager.Set(AlarmType.ElapsedRealtimeWakeup, triggerAtElapsed, pendingIntent);
         }
 
         return Task.CompletedTask;
@@ -156,8 +118,8 @@ public sealed class LocalNotificationService : ILocalNotificationService
         return Task.CompletedTask;
     }
 
-#elif IOS
-    private const string RequestId = "setflow_rest_finished";
+#elif IOS || MACCATALYST
+    public const string RequestId = "setflow_rest_finished";
 
     public async Task<bool> RequestPermissionAsync()
     {

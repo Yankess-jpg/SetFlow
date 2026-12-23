@@ -34,8 +34,8 @@
 		<ApplicationId>pl.setflow.tracker</ApplicationId>
 
 		<!-- Versions -->
-		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-		<ApplicationVersion>1</ApplicationVersion>
+		<ApplicationDisplayVersion>2.0.0</ApplicationDisplayVersion>
+		<ApplicationVersion>2</ApplicationVersion>
 
 		<!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
 		<WindowsPackageType>None</WindowsPackageType>
@@ -56,7 +56,6 @@
 
 		<!-- Images -->
 		<MauiImage Include="Resources\Images\*" />
-		<MauiImage Update="Resources\Images\dotnet_bot.png" Resize="True" BaseSize="300,185" />
 		<MauiImage Update="Resources\Images\tab_*.svg" Resize="True" BaseSize="24,24" />
 		
 		<!-- Custom Fonts -->
@@ -74,6 +73,10 @@
 
 	<ItemGroup>
 	  <ProjectReference Include="..\SetFlow.Core\SetFlow.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <TrimmerRootDescriptor Include="ILLink.Descriptors.xml" />
 	</ItemGroup>
 
 </Project>

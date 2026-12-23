@@ -1,10 +1,82 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SetFlow.ViewModels"
              x:Class="SetFlow.Views.PlansPage"
+             x:DataType="vm:PlansViewModel"
              Title="Plany">
-    <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Padding="24" Spacing="8">
-        <Label Text="Plany" Style="{StaticResource Headline}" />
-        <Label Text="Tu zarządzasz planami i bazą ćwiczeń." HorizontalTextAlignment="Center" />
-    </VerticalStackLayout>
+    <Grid RowDefinitions="Auto,*,Auto" Padding="16,24,16,16" RowSpacing="12">
+        <!-- Nagłówek -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+            <VerticalStackLayout Grid.Column="0" Spacing="2">
+                <Label Text="Plany" Style="{StaticResource PageTitle}" />
+                <Label Text="Układaj zestawy i bazę ćwiczeń." Style="{StaticResource PageSubtitle}" />
+            </VerticalStackLayout>
+            <Button Grid.Column="1"
+                    Text="Ćwiczenia"
+                    Style="{StaticResource SecondaryButton}"
+                    Command="{Binding OpenExercisesCommand}"
+                    VerticalOptions="Center" />
+        </Grid>
+
+        <!-- Lista planów -->
+        <CollectionView Grid.Row="1"
+                        ItemsSource="{Binding Plans}"
+                        SelectionMode="None">
+            <CollectionView.EmptyView>
+                <Border Style="{StaticResource CardBorder}" VerticalOptions="Start">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Brak planów" FontFamily="OpenSansSemibold" TextColor="{StaticResource TextPrimary}" />
+                        <Label Text="Utwórz pierwszy plan, np. FBW A albo Push/Pull/Legs." Style="{StaticResource MutedLabel}" />
+                    </VerticalStackLayout>
+                </Border>
+            </CollectionView.EmptyView>
+            <CollectionView.ItemsLayout>
+                <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
+            </CollectionView.ItemsLayout>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:PlanListItem">
+                    <Border Style="{StaticResource CardBorder}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnPlanTapped" />
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                            <Ellipse Grid.Column="0"
+                                     WidthRequest="6"
+                                     HeightRequest="6"
+                                     Fill="{Binding AccentColor}"
+                                     VerticalOptions="Center" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                <Label Text="{Binding Name}"
+                                       FontFamily="OpenSansSemibold"
+                                       FontSize="15"
+                                       TextColor="{StaticResource TextPrimary}" />
+                                <Label Text="{Binding Notes}"
+                                       Style="{StaticResource MutedLabel}"
+                                       IsVisible="{Binding HasNotes}"
+                                       LineBreakMode="TailTruncation" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2"
+                                   Text="{Binding ExerciseCountText}"
+                                   Style="{StaticResource MonoLabel}"
+                                   TextColor="{StaticResource TextMuted}"
+                                   VerticalOptions="Center" />
+                            <Button Grid.Column="3"
+                                    Text="Usuń"
+                                    Style="{StaticResource DangerButton}"
+                                    Padding="10,6"
+                                    MinimumHeightRequest="36"
+                                    FontSize="12"
+                                    Clicked="OnDeletePlanClicked" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <!-- Główna akcja -->
+        <Button Grid.Row="2"
+                Text="Nowy plan"
+                Command="{Binding CreatePlanCommand}" />
+    </Grid>
 </ContentPage>

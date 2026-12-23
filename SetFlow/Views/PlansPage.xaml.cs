@@ -1,9 +1,32 @@
+using SetFlow.ViewModels;
+
 namespace SetFlow.Views;
 
 public partial class PlansPage : ContentPage
 {
-    public PlansPage()
+    private readonly PlansViewModel _viewModel;
+
+    public PlansPage(PlansViewModel viewModel)
     {
         InitializeComponent();
+        BindingContext = _viewModel = viewModel;
+    }
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        await _viewModel.LoadAsync();
+    }
+
+    private void OnPlanTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: PlanListItem item })
+            _viewModel.EditPlanCommand.Execute(item);
+    }
+
+    private void OnDeletePlanClicked(object? sender, EventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: PlanListItem item })
+            _viewModel.DeletePlanCommand.Execute(item);
     }
 }

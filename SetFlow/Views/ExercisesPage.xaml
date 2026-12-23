@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SetFlow.ViewModels"
+             x:Class="SetFlow.Views.ExercisesPage"
+             x:DataType="vm:ExercisesViewModel"
+             Shell.NavBarIsVisible="True"
+             Shell.TabBarIsVisible="False"
+             Title="Ćwiczenia">
+    <Grid RowDefinitions="Auto,*,Auto" Padding="16,12,16,16" RowSpacing="12">
+        <!-- Formularz dodawania / edycji -->
+        <Border Grid.Row="0"
+                Style="{StaticResource ElevatedCardBorder}"
+                IsVisible="{Binding IsFormVisible}">
+            <VerticalStackLayout Spacing="10">
+                <Label Text="{Binding FormTitle}" Style="{StaticResource SectionLabel}" TextColor="{StaticResource TextPrimary}" />
+                <Border Style="{StaticResource ChipBorder}" Padding="8,0" StrokeShape="RoundRectangle 7">
+                    <Entry Text="{Binding NameInput}"
+                           Placeholder="Nazwa ćwiczenia"
+                           BackgroundColor="Transparent" />
+                </Border>
+                <Border Style="{StaticResource ChipBorder}" Padding="8,0" StrokeShape="RoundRectangle 7">
+                    <Picker ItemsSource="{Binding MuscleGroupOptions}"
+                            ItemDisplayBinding="{Binding Label}"
+                            SelectedItem="{Binding SelectedMuscleGroup}"
+                            Title="Partia mięśniowa" />
+                </Border>
+                <Border Style="{StaticResource ChipBorder}" Padding="8,0" StrokeShape="RoundRectangle 7">
+                    <Entry Text="{Binding NotesInput}"
+                           Placeholder="Notatki (opcjonalnie)"
+                           BackgroundColor="Transparent" />
+                </Border>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <Button Grid.Column="0"
+                            Text="Anuluj"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding CancelFormCommand}" />
+                    <Button Grid.Column="1"
+                            Text="Zapisz"
+                            Command="{Binding SaveExerciseCommand}" />
+                </Grid>
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- Lista ćwiczeń -->
+        <CollectionView Grid.Row="1"
+                        ItemsSource="{Binding Exercises}"
+                        SelectionMode="None">
+            <CollectionView.EmptyView>
+                <Border Style="{StaticResource CardBorder}" VerticalOptions="Start">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Brak ćwiczeń" FontFamily="OpenSansSemibold" TextColor="{StaticResource TextPrimary}" />
+                        <Label Text="Dodaj pierwsze ćwiczenie przyciskiem poniżej." Style="{StaticResource MutedLabel}" />
+                    </VerticalStackLayout>
+                </Border>
+            </CollectionView.EmptyView>
+            <CollectionView.ItemsLayout>
+                <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
+            </CollectionView.ItemsLayout>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:ExerciseListItem">
+                    <Border Style="{StaticResource CardBorder}" Padding="14,12">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" VerticalOptions="Center">
+                            <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentColor}" VerticalOptions="Center" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                <Label Text="{Binding Name}"
+                                       FontFamily="OpenSansSemibold"
+                                       TextColor="{StaticResource TextPrimary}" />
+                                <Label Text="{Binding MuscleGroupName}" Style="{StaticResource MutedLabel}" />
+                                <Label Text="{Binding Notes}"
+                                       Style="{StaticResource MutedLabel}"
+                                       IsVisible="{Binding HasNotes}"
+                                       LineBreakMode="TailTruncation" />
+                            </VerticalStackLayout>
+                            <Button Grid.Column="2"
+                                    Text="Edytuj"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Padding="10,6"
+                                    MinimumHeightRequest="36"
+                                    FontSize="12"
+                                    Clicked="OnEditClicked" />
+                            <Button Grid.Column="3"
+                                    Text="Usuń"
+                                    Style="{StaticResource DangerButton}"
+                                    Padding="10,6"
+                                    MinimumHeightRequest="36"
+                                    FontSize="12"
+                                    Clicked="OnDeleteClicked" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <Button Grid.Row="2"
+                Text="Nowe ćwiczenie"
+                Command="{Binding StartAddCommand}" />
+    </Grid>
+</ContentPage>

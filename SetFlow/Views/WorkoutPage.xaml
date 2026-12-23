@@ -3,8 +3,75 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="SetFlow.Views.WorkoutPage"
              Title="Trening">
-    <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Padding="24" Spacing="8">
-        <Label Text="Trening" Style="{StaticResource Headline}" />
-        <Label Text="Tu rozpoczniesz sesję i zapiszesz serie." HorizontalTextAlignment="Center" />
-    </VerticalStackLayout>
+    <ScrollView>
+        <VerticalStackLayout Padding="16,24,16,24" Spacing="12">
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Trening" Style="{StaticResource PageTitle}" />
+                <Label Text="Widok podglądowy — aktywna sesja pojawi się w T08." Style="{StaticResource PageSubtitle}" />
+            </VerticalStackLayout>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <Border Grid.Column="0" Style="{StaticResource CardBorder}">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="CZAS PRZERWY" Style="{StaticResource KpiLabel}" />
+                        <Label Text="01:30" Style="{StaticResource KpiValue}" />
+                        <Label Text="domyślny z ustawień" Style="{StaticResource KpiDelta}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource CardBorder}">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="AKTYWNA SESJA" Style="{StaticResource KpiLabel}" />
+                        <Label Text="—" Style="{StaticResource KpiValue}" />
+                        <Label Text="brak rozpoczętej" Style="{StaticResource KpiDelta}" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource CardBorder}">
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="36,*,56,56,28" ColumnSpacing="6">
+                        <Label Grid.Column="0" Text="SET" Style="{StaticResource KpiLabel}" />
+                        <Label Grid.Column="1" Text="POPRZ." Style="{StaticResource KpiLabel}" />
+                        <Label Grid.Column="2" Text="KG" Style="{StaticResource KpiLabel}" HorizontalTextAlignment="Center" />
+                        <Label Grid.Column="3" Text="POWT" Style="{StaticResource KpiLabel}" HorizontalTextAlignment="Center" />
+                        <Label Grid.Column="4" Text="OK" Style="{StaticResource KpiLabel}" HorizontalTextAlignment="Center" />
+                    </Grid>
+                    <BoxView Style="{StaticResource HairlineSeparator}" />
+                    <Grid ColumnDefinitions="36,*,56,56,28" ColumnSpacing="6">
+                        <Label Grid.Column="0" Text="1" Style="{StaticResource MonoLabel}" TextColor="{StaticResource TextSecondary}" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="—" Style="{StaticResource MonoLabel}" TextColor="{StaticResource TextMuted}" VerticalOptions="Center" />
+                        <Border Grid.Column="2" Style="{StaticResource ChipBorder}" Padding="4,6">
+                            <Label Text="—" Style="{StaticResource MonoLabel}" HorizontalTextAlignment="Center" />
+                        </Border>
+                        <Border Grid.Column="3" Style="{StaticResource ChipBorder}" Padding="4,6">
+                            <Label Text="—" Style="{StaticResource MonoLabel}" HorizontalTextAlignment="Center" />
+                        </Border>
+                        <BoxView Grid.Column="4" WidthRequest="16" HeightRequest="16" CornerRadius="4"
+                                 BackgroundColor="{StaticResource BgElevated}"
+                                 VerticalOptions="Center" HorizontalOptions="Center" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource ElevatedCardBorder}">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" VerticalOptions="Center">
+                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                        <Label Text="TIMER PRZERW" Style="{StaticResource KpiLabel}" />
+                        <Label Text="00:00" Style="{StaticResource MonoLabel}" FontSize="18" FontAttributes="Bold" />
+                    </VerticalStackLayout>
+                    <Border Grid.Column="1" Style="{StaticResource ChipBorder}">
+                        <Label Text="-15 s" Style="{StaticResource MonoLabel}" TextColor="{StaticResource TextSecondary}" />
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource ChipBorder}">
+                        <Label Text="+30 s" Style="{StaticResource MonoLabel}" TextColor="{StaticResource TextSecondary}" />
+                    </Border>
+                    <Border Grid.Column="3" Style="{StaticResource ChipBorder}">
+                        <Label Text="Pomiń" Style="{StaticResource MutedLabel}" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <Button Text="Szybki trening (T08)" IsEnabled="False" />
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

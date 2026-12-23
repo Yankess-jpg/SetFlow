@@ -1,25 +1,40 @@
 ﻿using Microsoft.Extensions.Logging;
+using SetFlow.Core.Services;
+using SetFlow.Services;
+using SetFlow.ViewModels;
+using SetFlow.Views;
 
-namespace SetFlow
+namespace SetFlow;
+
+public static class MauiProgram
 {
-    public static class MauiProgram
+    public static MauiApp CreateMauiApp()
     {
-        public static MauiApp CreateMauiApp()
-        {
-            var builder = MauiApp.CreateBuilder();
-            builder
-                .UseMauiApp<App>()
-                .ConfigureFonts(fonts =>
-                {
-                    fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
-                    fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
-                });
+        var builder = MauiApp.CreateBuilder();
+        builder
+            .UseMauiApp<App>()
+            .ConfigureFonts(fonts =>
+            {
+                fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
+                fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+            });
 
 #if DEBUG
-    		builder.Logging.AddDebug();
+        builder.Logging.AddDebug();
 #endif
 
-            return builder.Build();
-        }
+        var dbPath = Path.Combine(FileSystem.AppDataDirectory, "setflow.db3");
+        builder.Services.AddSingleton<IDatabaseService>(_ => new DatabaseService(dbPath));
+        builder.Services.AddSingleton<ISettingsService, SettingsService>();
+
+        builder.Services.AddTransient<PlansViewModel>();
+        builder.Services.AddTransient<PlanEditorViewModel>();
+        builder.Services.AddTransient<ExercisesViewModel>();
+
+        builder.Services.AddTransient<PlansPage>();
+        builder.Services.AddTransient<PlanEditorPage>();
+        builder.Services.AddTransient<ExercisesPage>();
+
+        return builder.Build();
     }
 }

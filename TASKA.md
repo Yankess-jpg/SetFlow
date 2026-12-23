@@ -77,7 +77,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
 
 ## Faza 2: Timer przerw
 
-### - [ ] T06 — `RestTimerService`
+### - [x] T06 — `RestTimerService`
 - **Tryb:** pojedynczo
 - **Zakres:**
   - zaimplementuj `IRestTimerService` / `RestTimerService` w `SetFlow.Core` z wstrzykiwanym `TimeProvider` i `IVibrationService` (bez bezpośrednich wywołań `DateTimeOffset.UtcNow` i `Vibration.Default`),
@@ -93,7 +93,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
 
 > **Ważne:** zalecana realizacja sekwencyjna ze spięciem DI na bieżąco. W trybie `/swarm` workerzy nie dotykają plików współdzielonych (lista na górze pliku), a testy przepływu E2E przenoszone są do T11.
 
-### - [ ] T07 — Zarządzanie planami i bazą ćwiczeń (`PlansPage`, `PlanEditorPage`, `ExercisesPage`)
+### - [x] T07 — Zarządzanie planami i bazą ćwiczeń (`PlansPage`, `PlanEditorPage`, `ExercisesPage`)
 - **Tryb:** sekwencyjnie lub `Swarm A` (`@plans`)
 - **Zakres:**
   - tworzenie, edycja i usuwanie własnych planów (np. FBW A/B, Push/Pull/Legs) z potwierdzeniem `DisplayAlertAsync`,

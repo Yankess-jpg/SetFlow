@@ -17,3 +17,4 @@
 - Przy wartościach liczbowych z UI (`kg`) używaj jednego wspólnego helpera parsowania akceptującego zarówno przecinek, jak i kropkę (polski układ klawiatury); do bazy/JSON/CSV zapisuj z `CultureInfo.InvariantCulture`.
 - Przy plikach XAML stosuj `x:DataType` (w projekcie włączony jest `MauiXamlInflator=SourceGen`).
 - Na .NET 10 MAUI używaj `DisplayAlertAsync` zamiast przestarzałego `DisplayAlert`.
+- Wszystkie kolejne widoki (`T07`–`T10`) oraz `LineChartDrawable` mają ściśle przestrzegać `DESIGN.md` (matowy grafit `#0F0F10`/`#171719`/`#212124`, ramki 1px `#2A2A2E`, bez cieni, ciasne zaokrąglenia 6–10 px, neutralny CTA, monospace dla liczb i brak emoji).

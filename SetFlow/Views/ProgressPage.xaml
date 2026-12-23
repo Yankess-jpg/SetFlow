@@ -3,8 +3,46 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="SetFlow.Views.ProgressPage"
              Title="Progres">
-    <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Padding="24" Spacing="8">
-        <Label Text="Progres" Style="{StaticResource Headline}" />
-        <Label Text="Tu zobaczysz wykresy, rekordy i historię." HorizontalTextAlignment="Center" />
-    </VerticalStackLayout>
+    <ScrollView>
+        <VerticalStackLayout Padding="16,24,16,24" Spacing="12">
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Progres" Style="{StaticResource PageTitle}" />
+                <Label Text="Widok podglądowy — wykresy i historia sesji w T09." Style="{StaticResource PageSubtitle}" />
+            </VerticalStackLayout>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <Border Grid.Column="0" Style="{StaticResource CardBorder}">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="SZAC. 1RM" Style="{StaticResource KpiLabel}" />
+                        <Label Text="— kg" Style="{StaticResource KpiValue}" />
+                        <Label Text="brak ukończonych serii" Style="{StaticResource KpiDelta}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource CardBorder}">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="OBJĘTOŚĆ" Style="{StaticResource KpiLabel}" />
+                        <Label Text="— kg" Style="{StaticResource KpiValue}" />
+                        <Label Text="ostatnia sesja" Style="{StaticResource KpiDelta}" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource CardBorder}" Padding="16">
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{StaticResource AccentEmerald}" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="WYKRES PROGRESU" Style="{StaticResource KpiLabel}" />
+                        <Label Grid.Column="2" Text="Epley 1RM" Style="{StaticResource MonoLabel}" TextColor="{StaticResource TextMuted}" FontSize="11" />
+                    </Grid>
+                    <VerticalStackLayout Spacing="26" Padding="0,12">
+                        <BoxView HeightRequest="1" BackgroundColor="{StaticResource GridLine}" />
+                        <BoxView HeightRequest="1" BackgroundColor="{StaticResource GridLine}" />
+                        <BoxView HeightRequest="1" BackgroundColor="{StaticResource GridLine}" />
+                        <BoxView HeightRequest="1" BackgroundColor="{StaticResource GridLine}" />
+                    </VerticalStackLayout>
+                    <Label Text="Zapisz co najmniej 2 treningi, aby zobaczyć trend." Style="{StaticResource MutedLabel}" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

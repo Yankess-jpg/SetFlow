@@ -3,8 +3,41 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="SetFlow.Views.SettingsPage"
              Title="Ustawienia">
-    <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Padding="24" Spacing="8">
-        <Label Text="Ustawienia" Style="{StaticResource Headline}" />
-        <Label Text="Tu ustawisz przerwy, wibracje i kopię zapasową." HorizontalTextAlignment="Center" />
-    </VerticalStackLayout>
+    <ScrollView>
+        <VerticalStackLayout Padding="16,24,16,24" Spacing="12">
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Ustawienia" Style="{StaticResource PageTitle}" />
+                <Label Text="Widok podglądowy — konfiguracja i kopie zapasowe w T10." Style="{StaticResource PageSubtitle}" />
+            </VerticalStackLayout>
+
+            <Border Style="{StaticResource CardBorder}">
+                <VerticalStackLayout Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2">
+                            <Label Text="Domyślny czas przerwy" TextColor="{StaticResource TextPrimary}" />
+                            <Label Text="Używany po odhaczeniu serii" Style="{StaticResource MutedLabel}" />
+                        </VerticalStackLayout>
+                        <Label Grid.Column="1" Text="90 s" Style="{StaticResource MonoLabel}" TextColor="{StaticResource TextSecondary}" VerticalOptions="Center" />
+                    </Grid>
+                    <BoxView Style="{StaticResource HairlineSeparator}" />
+                    <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                        <Label Grid.Column="0" Text="Wibracja po przerwie" TextColor="{StaticResource TextPrimary}" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="Wł." Style="{StaticResource MonoLabel}" TextColor="{StaticResource AccentEmerald}" VerticalOptions="Center" />
+                    </Grid>
+                    <BoxView Style="{StaticResource HairlineSeparator}" />
+                    <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                        <Label Grid.Column="0" Text="Nie wygaszaj ekranu" TextColor="{StaticResource TextPrimary}" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="Wł." Style="{StaticResource MonoLabel}" TextColor="{StaticResource AccentEmerald}" VerticalOptions="Center" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="KOPIA ZAPASOWA" Style="{StaticResource KpiLabel}" />
+                    <Label Text="Eksport i import JSON oraz CSV (T10)." Style="{StaticResource MutedLabel}" />
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

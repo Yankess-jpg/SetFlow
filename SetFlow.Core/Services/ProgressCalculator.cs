@@ -126,7 +126,9 @@ public sealed class ProgressCalculator
                 session.Id,
                 session.FinishedAtUtc ?? session.StartedAtUtc,
                 bestSet.WeightKg,
-                bestSet.Reps);
+                bestSet.Reps,
+                bestSet.EffortValue,
+                bestSet.EffortMode);
         }
 
         return null;

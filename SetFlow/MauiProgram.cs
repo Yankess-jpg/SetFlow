@@ -26,9 +26,12 @@ public static class MauiProgram
         var dbPath = Path.Combine(FileSystem.AppDataDirectory, "setflow.db3");
         builder.Services.AddSingleton<IDatabaseService>(_ => new DatabaseService(dbPath));
         builder.Services.AddSingleton<ProgressCalculator>();
+        builder.Services.AddSingleton<BodyMetricsCalculator>();
+        builder.Services.AddSingleton<ActivityCalendarCalculator>();
         builder.Services.AddSingleton<ISettingsService, SettingsService>();
         builder.Services.AddSingleton<BackupService>();
         builder.Services.AddSingleton<IVibrationService, VibrationService>();
+        builder.Services.AddSingleton<ILocalNotificationService, LocalNotificationService>();
         builder.Services.AddSingleton<IRestTimerStateStore, PreferencesRestTimerStateStore>();
         builder.Services.AddSingleton<IRestTimerService>(sp =>
         {
@@ -37,7 +40,10 @@ public static class MauiProgram
                 TimeProvider.System,
                 sp.GetRequiredService<IVibrationService>(),
                 sp.GetRequiredService<IRestTimerStateStore>(),
-                () => settings.VibrationEnabled);
+                () => settings.VibrationEnabled,
+                sp.GetRequiredService<ILocalNotificationService>(),
+                () => settings.SoundEnabled,
+                () => settings.BackgroundNotificationEnabled);
         });
 
         builder.Services.AddTransient<WorkoutViewModel>();

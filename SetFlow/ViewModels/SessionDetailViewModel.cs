@@ -12,17 +12,26 @@ public sealed record SessionDetailSetRow(
     string BadgeText,
     Color BadgeColor,
     string ValueText,
-    bool IsCompleted)
+    bool IsCompleted,
+    string EffortBadgeText,
+    Color EffortBadgeColor,
+    string? Note)
 {
     public Color StatusColor => IsCompleted ? Color.FromArgb("#34D399") : Color.FromArgb("#76767F");
     public string StatusText => IsCompleted ? "OK" : "—";
+    public bool HasEffort => !string.IsNullOrEmpty(EffortBadgeText);
+    public bool HasNote => !string.IsNullOrWhiteSpace(Note);
 }
 
 public sealed record SessionDetailExerciseGroup(
     string Name,
     string MuscleGroupName,
     Color AccentColor,
-    IReadOnlyList<SessionDetailSetRow> Sets);
+    string? Notes,
+    IReadOnlyList<SessionDetailSetRow> Sets)
+{
+    public bool HasNotes => !string.IsNullOrWhiteSpace(Notes);
+}
 
 public partial class SessionDetailViewModel : ObservableObject, IQueryAttributable
 {
@@ -41,6 +50,11 @@ public partial class SessionDetailViewModel : ObservableObject, IQueryAttributab
 
     [ObservableProperty]
     private string _volumeText = "0 kg";
+
+    [ObservableProperty]
+    private string? _sessionNotes;
+
+    public bool HasSessionNotes => !string.IsNullOrWhiteSpace(SessionNotes);
 
     public ObservableCollection<SessionDetailExerciseGroup> Groups { get; } = [];
 
@@ -67,6 +81,8 @@ public partial class SessionDetailViewModel : ObservableObject, IQueryAttributab
             return;
 
         Title = session.PlanNameSnapshot;
+        SessionNotes = session.Notes;
+        OnPropertyChanged(nameof(HasSessionNotes));
         DateText = (session.FinishedAtUtc ?? session.StartedAtUtc)
             .ToLocalTime()
             .ToString("dd.MM.yyyy · HH:mm");
@@ -92,11 +108,17 @@ public partial class SessionDetailViewModel : ObservableObject, IQueryAttributab
                 var badge = set.IsWarmup ? "R" : setNum.ToString();
                 var badgeColor = set.IsWarmup ? Color.FromArgb("#F59E0B") : Color.FromArgb("#9A9AA2");
                 var val = $"{WeightParser.FormatKg(set.WeightKg)} kg x {set.Reps}";
-                rows.Add(new SessionDetailSetRow(badge, badgeColor, val, set.IsCompleted));
+                var effortText = set.EffortMode.HasValue && set.EffortValue.HasValue
+                    ? EffortHelper.FormatBadge(set.EffortMode.Value, set.EffortValue)
+                    : string.Empty;
+                var effortColor = set.EffortMode.HasValue && EffortHelper.IsHighIntensity(set.EffortMode.Value, set.EffortValue)
+                    ? Color.FromArgb("#F59E0B")
+                    : Color.FromArgb("#9A9AA2");
+                rows.Add(new SessionDetailSetRow(badge, badgeColor, val, set.IsCompleted, effortText, effortColor, set.Note));
                 setNum++;
             }
 
-            Groups.Add(new SessionDetailExerciseGroup(exName, groupLabel, accent, rows));
+            Groups.Add(new SessionDetailExerciseGroup(exName, groupLabel, accent, ex?.Notes, rows));
         }
     }
 

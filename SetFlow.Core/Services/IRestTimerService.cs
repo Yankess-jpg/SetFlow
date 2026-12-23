@@ -15,4 +15,5 @@ public interface IRestTimerService
     void Skip();
     void Tick();
     void OnResumed();
+    void RescheduleNotification();
 }

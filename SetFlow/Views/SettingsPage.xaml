@@ -54,10 +54,34 @@
                     <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
                         <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
                             <Label Text="Wibracja po przerwie" TextColor="{StaticResource TextPrimary}" />
-                            <Label Text="Na pierwszym planie po końcu odliczania" Style="{StaticResource MutedLabel}" />
+                            <Label Text="Na pierwszym planie i w powiadomieniu" Style="{StaticResource MutedLabel}" />
                         </VerticalStackLayout>
                         <Switch Grid.Column="1"
                                 IsToggled="{Binding VibrationEnabled}"
+                                VerticalOptions="Center" />
+                    </Grid>
+
+                    <BoxView Style="{StaticResource HairlineSeparator}" />
+
+                    <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                            <Label Text="Dźwięk po przerwie" TextColor="{StaticResource TextPrimary}" />
+                            <Label Text="Dźwięk powiadomienia po końcu odliczania" Style="{StaticResource MutedLabel}" />
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1"
+                                IsToggled="{Binding SoundEnabled}"
+                                VerticalOptions="Center" />
+                    </Grid>
+
+                    <BoxView Style="{StaticResource HairlineSeparator}" />
+
+                    <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                            <Label Text="Powiadomienie w tle" TextColor="{StaticResource TextPrimary}" />
+                            <Label Text="Alert przy wygaszonym ekranie" Style="{StaticResource MutedLabel}" />
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1"
+                                IsToggled="{Binding BackgroundNotificationEnabled}"
                                 VerticalOptions="Center" />
                     </Grid>
 
@@ -71,6 +95,88 @@
                         <Switch Grid.Column="1"
                                 IsToggled="{Binding KeepScreenOnEnabled}"
                                 VerticalOptions="Center" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Wysiłek (RPE / RIR) i cel tygodniowy -->
+            <Border Style="{StaticResource CardBorder}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="WYSIŁEK I CEL TYGODNIOWY" Style="{StaticResource KpiLabel}" />
+
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Tryb wysiłku przy serii" TextColor="{StaticResource TextPrimary}" />
+                        <Border BackgroundColor="{StaticResource BgCanvas}"
+                                Stroke="{StaticResource BorderHairline}"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 7"
+                                Padding="3">
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="3">
+                                <Button Grid.Column="0"
+                                        Text="Wył."
+                                        BackgroundColor="{Binding EffortOffBg}"
+                                        TextColor="{Binding EffortOffText}"
+                                        BorderWidth="0"
+                                        CornerRadius="6"
+                                        FontSize="12"
+                                        Padding="6,6"
+                                        MinimumHeightRequest="34"
+                                        Command="{Binding SelectEffortOffCommand}" />
+                                <Button Grid.Column="1"
+                                        Text="RPE (6–10)"
+                                        BackgroundColor="{Binding EffortRpeBg}"
+                                        TextColor="{Binding EffortRpeText}"
+                                        BorderWidth="0"
+                                        CornerRadius="6"
+                                        FontSize="12"
+                                        Padding="6,6"
+                                        MinimumHeightRequest="34"
+                                        Command="{Binding SelectEffortRpeCommand}" />
+                                <Button Grid.Column="2"
+                                        Text="RIR (0–5)"
+                                        BackgroundColor="{Binding EffortRirBg}"
+                                        TextColor="{Binding EffortRirText}"
+                                        BorderWidth="0"
+                                        CornerRadius="6"
+                                        FontSize="12"
+                                        Padding="6,6"
+                                        MinimumHeightRequest="34"
+                                        Command="{Binding SelectEffortRirCommand}" />
+                            </Grid>
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <BoxView Style="{StaticResource HairlineSeparator}" />
+
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6" VerticalOptions="Center">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                            <Label Text="Cel tygodniowy" TextColor="{StaticResource TextPrimary}" />
+                            <Label Text="Liczony Pn–Nd w serii tygodniowej" Style="{StaticResource MutedLabel}" />
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1"
+                                Text="-"
+                                Style="{StaticResource SecondaryButton}"
+                                FontFamily="{StaticResource MonoFont}"
+                                Padding="0"
+                                WidthRequest="36"
+                                MinimumWidthRequest="36"
+                                MinimumHeightRequest="36"
+                                Command="{Binding DecreaseWeeklyGoalCommand}" />
+                        <Label Grid.Column="2"
+                               Text="{Binding WeeklyGoalText}"
+                               Style="{StaticResource MonoLabel}"
+                               WidthRequest="64"
+                               HorizontalTextAlignment="Center"
+                               VerticalOptions="Center" />
+                        <Button Grid.Column="3"
+                                Text="+"
+                                Style="{StaticResource SecondaryButton}"
+                                FontFamily="{StaticResource MonoFont}"
+                                Padding="0"
+                                WidthRequest="36"
+                                MinimumWidthRequest="36"
+                                MinimumHeightRequest="36"
+                                Command="{Binding IncreaseWeeklyGoalCommand}" />
                     </Grid>
                 </VerticalStackLayout>
             </Border>

@@ -55,10 +55,42 @@ public class BackupSerializerTests
     }
 
     [Fact]
-    public void Deserialize_MissingSchemaVersionOrEmptyObject_Throws()
+    public void Deserialize_EmptyObject_Throws()
     {
         Assert.Throws<InvalidDataException>(() => BackupSerializer.DeserializeAndValidateJson("{}"));
-        Assert.Throws<InvalidDataException>(() => BackupSerializer.DeserializeAndValidateJson("""{ "exercises": [] }"""));
+        Assert.Throws<InvalidDataException>(() => BackupSerializer.DeserializeAndValidateJson("""{ "foo": 123 }"""));
+    }
+
+    [Fact]
+    public void Deserialize_LegacyV1WithoutOrWithSchemaVersion_ImportsCleanly()
+    {
+        const string legacyNoVersion = """
+        {
+          "exercises": [ { "id": 1, "name": "Przysiad", "muscleGroup": 2 } ],
+          "plans": [],
+          "planExercises": [],
+          "sessions": [],
+          "sets": []
+        }
+        """;
+
+        const string legacyV1 = """
+        {
+          "schemaVersion": 1,
+          "exercises": [ { "id": 1, "name": "Wyciskanie", "muscleGroup": 0 } ]
+        }
+        """;
+
+        var fromNoVersion = BackupSerializer.DeserializeAndValidateJson(legacyNoVersion);
+        var fromV1 = BackupSerializer.DeserializeAndValidateJson(legacyV1);
+
+        Assert.Equal(1, fromNoVersion.SchemaVersion);
+        Assert.Empty(fromNoVersion.BodyMeasurements);
+        Assert.Single(fromNoVersion.Exercises);
+
+        Assert.Equal(1, fromV1.SchemaVersion);
+        Assert.Empty(fromV1.BodyMeasurements);
+        Assert.Single(fromV1.Exercises);
     }
 
     [Fact]

@@ -1,10 +1,29 @@
 ﻿using Foundation;
+using UIKit;
+using UserNotifications;
 
-namespace SetFlow
+namespace SetFlow;
+
+[Register("AppDelegate")]
+public class AppDelegate : MauiUIApplicationDelegate
 {
-    [Register("AppDelegate")]
-    public class AppDelegate : MauiUIApplicationDelegate
+    protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
+
+    public override bool FinishedLaunching(UIApplication application, NSDictionary launchOptions)
     {
-        protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
+        UNUserNotificationCenter.Current.Delegate = new ForegroundSilentNotificationDelegate();
+        return base.FinishedLaunching(application, launchOptions);
+    }
+
+    private sealed class ForegroundSilentNotificationDelegate : UNUserNotificationCenterDelegate
+    {
+        public override void WillPresentNotification(
+            UNUserNotificationCenter center,
+            UNNotification notification,
+            Action<UNNotificationPresentationOptions> completionHandler)
+        {
+            // Na pierwszym planie koniec przerwy obsługuje aktywny timer i wibracja w aplikacji
+            completionHandler(UNNotificationPresentationOptions.None);
+        }
     }
 }

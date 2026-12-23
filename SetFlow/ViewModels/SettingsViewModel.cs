@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SetFlow.Core.Models;
 using SetFlow.Core.Services;
 using SetFlow.Services;
 
@@ -10,6 +11,8 @@ public partial class SettingsViewModel : ObservableObject
     private readonly ISettingsService _settings;
     private readonly IDatabaseService _database;
     private readonly BackupService _backupService;
+    private readonly IRestTimerService _restTimer;
+    private readonly ILocalNotificationService _notifications;
     private bool _isLoading;
 
     [ObservableProperty]
@@ -19,7 +22,37 @@ public partial class SettingsViewModel : ObservableObject
     private bool _vibrationEnabled;
 
     [ObservableProperty]
+    private bool _soundEnabled;
+
+    [ObservableProperty]
+    private bool _backgroundNotificationEnabled;
+
+    [ObservableProperty]
     private bool _keepScreenOnEnabled;
+
+    [ObservableProperty]
+    private EffortMode _effortMode;
+
+    [ObservableProperty]
+    private int _weeklyWorkoutGoal = 3;
+
+    [ObservableProperty]
+    private Color _effortOffBg = Color.FromArgb("#212124");
+
+    [ObservableProperty]
+    private Color _effortOffText = Color.FromArgb("#F2F2F3");
+
+    [ObservableProperty]
+    private Color _effortRpeBg = Colors.Transparent;
+
+    [ObservableProperty]
+    private Color _effortRpeText = Color.FromArgb("#9A9AA2");
+
+    [ObservableProperty]
+    private Color _effortRirBg = Colors.Transparent;
+
+    [ObservableProperty]
+    private Color _effortRirText = Color.FromArgb("#9A9AA2");
 
     [ObservableProperty]
     private string _statusMessage = string.Empty;
@@ -28,15 +61,20 @@ public partial class SettingsViewModel : ObservableObject
     private bool _hasStatusMessage;
 
     public string DefaultRestText => $"{DefaultRestSeconds} s";
+    public string WeeklyGoalText => $"{WeeklyWorkoutGoal} / tydz.";
 
     public SettingsViewModel(
         ISettingsService settings,
         IDatabaseService database,
-        BackupService backupService)
+        BackupService backupService,
+        IRestTimerService restTimer,
+        ILocalNotificationService notifications)
     {
         _settings = settings;
         _database = database;
         _backupService = backupService;
+        _restTimer = restTimer;
+        _notifications = notifications;
 
         Load();
     }
@@ -46,9 +84,58 @@ public partial class SettingsViewModel : ObservableObject
         _isLoading = true;
         DefaultRestSeconds = _settings.DefaultRestSeconds;
         VibrationEnabled = _settings.VibrationEnabled;
+        SoundEnabled = _settings.SoundEnabled;
+        BackgroundNotificationEnabled = _settings.BackgroundNotificationEnabled;
         KeepScreenOnEnabled = _settings.KeepScreenOnEnabled;
+        EffortMode = _settings.EffortMode;
+        WeeklyWorkoutGoal = _settings.WeeklyWorkoutGoal;
+        UpdateEffortTabStyles();
         _isLoading = false;
     }
+
+    partial void OnEffortModeChanged(EffortMode value)
+    {
+        UpdateEffortTabStyles();
+        if (!_isLoading)
+            _settings.EffortMode = value;
+    }
+
+    partial void OnWeeklyWorkoutGoalChanged(int value)
+    {
+        OnPropertyChanged(nameof(WeeklyGoalText));
+        if (!_isLoading)
+            _settings.WeeklyWorkoutGoal = value;
+    }
+
+    private void UpdateEffortTabStyles()
+    {
+        var activeBg = Color.FromArgb("#212124");
+        var activeText = Color.FromArgb("#F2F2F3");
+        var inactiveBg = Colors.Transparent;
+        var inactiveText = Color.FromArgb("#9A9AA2");
+
+        EffortOffBg = EffortMode == EffortMode.Off ? activeBg : inactiveBg;
+        EffortOffText = EffortMode == EffortMode.Off ? activeText : inactiveText;
+        EffortRpeBg = EffortMode == EffortMode.Rpe ? activeBg : inactiveBg;
+        EffortRpeText = EffortMode == EffortMode.Rpe ? activeText : inactiveText;
+        EffortRirBg = EffortMode == EffortMode.Rir ? activeBg : inactiveBg;
+        EffortRirText = EffortMode == EffortMode.Rir ? activeText : inactiveText;
+    }
+
+    [RelayCommand]
+    private void SelectEffortOff() => EffortMode = EffortMode.Off;
+
+    [RelayCommand]
+    private void SelectEffortRpe() => EffortMode = EffortMode.Rpe;
+
+    [RelayCommand]
+    private void SelectEffortRir() => EffortMode = EffortMode.Rir;
+
+    [RelayCommand]
+    private void DecreaseWeeklyGoal() => WeeklyWorkoutGoal = Math.Max(1, WeeklyWorkoutGoal - 1);
+
+    [RelayCommand]
+    private void IncreaseWeeklyGoal() => WeeklyWorkoutGoal = Math.Min(14, WeeklyWorkoutGoal + 1);
 
     partial void OnDefaultRestSecondsChanged(int value)
     {
@@ -59,8 +146,57 @@ public partial class SettingsViewModel : ObservableObject
 
     partial void OnVibrationEnabledChanged(bool value)
     {
-        if (!_isLoading)
-            _settings.VibrationEnabled = value;
+        if (_isLoading)
+            return;
+
+        _settings.VibrationEnabled = value;
+        _restTimer.RescheduleNotification();
+    }
+
+    partial void OnSoundEnabledChanged(bool value)
+    {
+        if (_isLoading)
+            return;
+
+        _settings.SoundEnabled = value;
+        _restTimer.RescheduleNotification();
+    }
+
+    partial void OnBackgroundNotificationEnabledChanged(bool value)
+    {
+        if (_isLoading)
+            return;
+
+        _settings.BackgroundNotificationEnabled = value;
+        if (value)
+        {
+            _ = EnsureNotificationPermissionAsync();
+            return;
+        }
+
+        _restTimer.RescheduleNotification();
+    }
+
+    private async Task EnsureNotificationPermissionAsync()
+    {
+        var granted = await _notifications.RequestPermissionAsync();
+        if (!granted)
+        {
+            _isLoading = true;
+            BackgroundNotificationEnabled = false;
+            _settings.BackgroundNotificationEnabled = false;
+            _isLoading = false;
+
+            if (Shell.Current is not null)
+            {
+                await Shell.Current.DisplayAlertAsync(
+                    "Brak zgody na powiadomienia",
+                    "Powiadomienia w tle wymagają zgody systemu. Możesz ją włączyć w ustawieniach telefonu.",
+                    "OK");
+            }
+        }
+
+        _restTimer.RescheduleNotification();
     }
 
     partial void OnKeepScreenOnEnabledChanged(bool value)
@@ -137,7 +273,7 @@ public partial class SettingsViewModel : ObservableObject
 
             var confirmed = await Shell.Current.DisplayAlertAsync(
                 "Odtworzyć kopię zapasową?",
-                $"Import nadpisze całą lokalną bazę danymi z pliku:\n• ćwiczenia: {envelope.Exercises.Count}\n• plany: {envelope.Plans.Count}\n• sesje: {envelope.Sessions.Count}\n• serie: {envelope.Sets.Count}",
+                $"Import nadpisze całą lokalną bazę danymi z pliku:\n• ćwiczenia: {envelope.Exercises.Count}\n• plany: {envelope.Plans.Count}\n• sesje: {envelope.Sessions.Count}\n• serie: {envelope.Sets.Count}\n• pomiary: {envelope.BodyMeasurements.Count}",
                 "Nadpisz bazę",
                 "Anuluj");
 

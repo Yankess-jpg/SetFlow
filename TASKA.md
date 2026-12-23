@@ -166,7 +166,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
 
 ### Faza 5: Spójność wizualna i migracja danych
 
-#### - [ ] T13 — Dopieszczenie całego UI według `DESIGN.md`
+#### - [x] T13 — Dopieszczenie całego UI według `DESIGN.md`
 - **Tryb:** pojedynczo
 - **Zakres:**
   - przejrzyj wszystkie istniejące widoki (`AppShell`, `WorkoutPage`, `PlansPage`, `PlanEditorPage`, `ExercisesPage`, `ProgressPage`, `SettingsPage`, `LineChartDrawable`) i doprowadź je do pełnej zgodności z `DESIGN.md` (odcienie grafitu `#0F0F10`/`#171719`/`#212124`, ramki `1px` `#2A2A2E`, brak cieni, monospace dla liczb i timera, cienkie ikony liniowe bez emoji),
@@ -175,7 +175,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
   - zastosuj zasady naturalnej polszczyzny z `AGENTS.md` (opcjonalnie skill `unslop`).
 - **Done gdy:** wszystkie ekrany z MVP wyglądają spójnie z `DESIGN.md`, a `dotnet build` przechodzi bez błędów.
 
-#### - [ ] T14 — Migracja SQLite V2 i rozszerzone modele
+#### - [x] T14 — Migracja SQLite V2 i rozszerzone modele
 - **Tryb:** pojedynczo
 - **Zakres:**
   - rozszerz `WorkoutSetEntity` o opcjonalne `EffortValue` (`double?`), `EffortMode` (`EffortMode?`, żeby zmiana trybu w Ustawieniach nie psuła historii) i `Note` (`string?`),
@@ -189,7 +189,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
 
 ### Faza 6: RPE / RIR i notatki
 
-#### - [ ] T15 — Ustawienia trybu RPE / RIR i logika pomocnicza
+#### - [x] T15 — Ustawienia trybu RPE / RIR i logika pomocnicza
 - **Tryb:** pojedynczo
 - **Zakres:**
   - rozszerz `ISettingsService` / `SettingsService` o `EffortMode` (`Off` / `Rpe` / `Rir`) oraz `WeeklyWorkoutGoal` (domyślnie `3`),
@@ -198,7 +198,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
   - zastosuj zasady naturalnej polszczyzny z `AGENTS.md` (opcjonalnie skill `unslop`).
 - **Done gdy:** ustawienia przeżywają restart aplikacji i poprawnie formatują etykiety RPE/RIR.
 
-#### - [ ] T16 — RPE / RIR oraz notatki na `WorkoutPage`, `ExercisesPage` i w historii
+#### - [x] T16 — RPE / RIR oraz notatki na `WorkoutPage`, `ExercisesPage` i w historii
 - **Tryb:** pojedynczo (po `T15`)
 - **Zakres:**
   - na `WorkoutPage` (gdy tryb ≠ `Off`) dodaj kompaktowy wybór RPE/RIR przy serii oraz małą ikonę notatki dla pojedynczej serii i dla całego ćwiczenia (modal/inline bez rozpychania wiersza),
@@ -213,7 +213,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
 
 ### Faza 7: Pomiary ciała i wykresy
 
-#### - [ ] T17 — Kalkulator pomiarów ciała (`BodyMetricsCalculator`)
+#### - [x] T17 — Kalkulator pomiarów ciała (`BodyMetricsCalculator`)
 - **Tryb:** `Swarm V2-A` (`@bodycalc`) lub pojedynczo
 - **Zakres:**
   - utwórz czystą klasę `BodyMetricsCalculator` (oddzieloną od UI) liczącą serię punktów dla wybranej metryki i zakresu (`1M` / `3M` / `6M` / `Rok` / `Wszystko`),
@@ -221,7 +221,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
   - dodaj obsługę pustych wartości (np. pomiar samej wagi bez obwodów nie psuje wykresu obwodów).
 - **Done gdy:** kalkulator nie zależy od UI i jest gotowy pod testy jednostkowe.
 
-#### - [ ] T18 — Widok pomiarów ciała (sekcja `Pomiary` w `Progres`)
+#### - [x] T18 — Widok pomiarów ciała (sekcja `Pomiary` w `Progres`)
 - **Tryb:** pojedynczo (sekwencyjnie przed `T20` — oba dotykają `ProgressPage.*`)
 - **Zakres:**
   - dodaj przełącznik segmentowy w `ProgressPage` (`Ćwiczenia` | `Aktywność` | `Pomiary`) — zachowaj 4 główne zakładki w `AppShell`,
@@ -234,7 +234,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
 
 ### Faza 8: Kalendarz treningów, serie i mapa aktywności
 
-#### - [ ] T19 — Kalkulator aktywności i serii (`ActivityCalendarCalculator`)
+#### - [x] T19 — Kalkulator aktywności i serii (`ActivityCalendarCalculator`)
 - **Tryb:** `Swarm V2-A` (`@activitycalc`) lub pojedynczo
 - **Zakres:**
   - utwórz czystą klasę `ActivityCalendarCalculator` (oddzieloną od UI) grupującą ukończone sesje po lokalnej dacie,
@@ -243,7 +243,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
   - przygotuj strukturę danych dla siatki ostatnich `12–16` tygodni oraz siatki wybranego miesiąca.
 - **Done gdy:** kalkulator poprawnie obsługuje strefę czasową użytkownika, puste dni i granicę roku/miesiąca.
 
-#### - [ ] T20 — `ActivityHeatmapDrawable` + sekcja `Aktywność` w `Progres`
+#### - [x] T20 — `ActivityHeatmapDrawable` + sekcja `Aktywność` w `Progres`
 - **Tryb:** pojedynczo (po `T18` i `T19` — konflikt z `T18` na `ProgressPage.*`)
 - **Zakres:**
   - utwórz `Controls/ActivityHeatmapDrawable.cs` (`GraphicsView` / `IDrawable`) rysujący mapę aktywności zgodnie z `DESIGN.md` (stonowana skala `#171719` → `#34D399`, bez ramek siatki),
@@ -256,7 +256,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
 
 ### Faza 9: Dźwięk i powiadomienia timera w tle
 
-#### - [ ] T21 — `ILocalNotificationService` (Android + iOS + bezpieczny stub dla Windows)
+#### - [x] T21 — `ILocalNotificationService` (Android + iOS + bezpieczny stub dla Windows)
 - **Tryb:** pojedynczo
 - **Zakres:**
   - zdefiniuj `ILocalNotificationService` (`RequestPermissionAsync`, `ScheduleRestFinishedAsync(DateTimeOffset triggerAtUtc, string title, string body, bool playSound, bool vibrate)`, `CancelRestFinishedAsync`),
@@ -265,7 +265,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
   - dodaj prosty no-op w gałęzi `#else` (dla Windows i `net10.0-maccatalyst`), żeby projekt dalej budował się bez błędów na desktopie.
 - **Done gdy:** projekt kompiluje się na target Android (oraz Windows, jeśli używasz go do podglądu), a kod Android/iOS obsługuje zaplanowanie i anulowanie powiadomienia.
 
-#### - [ ] T22 — Integracja dźwięku i powiadomień z `RestTimerService` + Ustawienia
+#### - [x] T22 — Integracja dźwięku i powiadomień z `RestTimerService` + Ustawienia
 - **Tryb:** pojedynczo (po `T21`)
 - **Zakres:**
   - podepnij `ILocalNotificationService` do `RestTimerService` z serializowaną kolejką / tokenem generacji (ochrona przed wyścigiem sync → async przy szybkim `-15 s`, `+30 s`, `Pomiń`): planowanie na `targetEndTimeUtc` przy starcie/wznowieniu/zmianie czasu w stanie `Running`, anulowanie i czyszczenie przy `Pomiń` / `Pauza` / `Finish()` / zakończeniu sesji / `OnResumed()` oraz przeplanowanie po zmianie przełączników w `SettingsPage`,

@@ -76,6 +76,13 @@ public sealed class WorkoutSessionEntity
     public string? Notes { get; set; }
 }
 
+public enum EffortMode
+{
+    Off = 0,
+    Rpe = 1,
+    Rir = 2
+}
+
 [Table("WorkoutSets")]
 public sealed class WorkoutSetEntity
 {
@@ -99,6 +106,36 @@ public sealed class WorkoutSetEntity
     public bool IsWarmup { get; set; }
 
     public bool IsCompleted { get; set; }
+
+    public double? EffortValue { get; set; }
+
+    public EffortMode? EffortMode { get; set; }
+
+    public string? Note { get; set; }
+}
+
+[Table("BodyMeasurements")]
+public sealed class BodyMeasurementEntity
+{
+    [PrimaryKey, AutoIncrement]
+    public int Id { get; set; }
+
+    [Indexed]
+    public DateTimeOffset MeasuredAtUtc { get; set; }
+
+    public double? WeightKg { get; set; }
+
+    public double? WaistCm { get; set; }
+
+    public double? ChestCm { get; set; }
+
+    public double? BicepCm { get; set; }
+
+    public double? ThighCm { get; set; }
+
+    public double? HipsCm { get; set; }
+
+    public string? Note { get; set; }
 }
 
 [Table("AppMetadata")]

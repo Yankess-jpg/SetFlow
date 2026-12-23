@@ -137,4 +137,67 @@ public sealed class DatabaseServiceTests : IDisposable
         Assert.Equal(55, Assert.Single(exported.Sets).Id);
         Assert.Equal(92.5, exported.Sets[0].WeightKg);
     }
+
+    [Fact]
+    public async Task InitializeAsync_MigratesV1DatabaseToV2WithoutDataLossAndCreatesBackup()
+    {
+        var t = new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
+
+        // Symuluj realną bazę MVP (schemaVersion = 1, brak kolumn V2 i brak tabeli BodyMeasurements)
+        using (var raw = new SQLiteConnection(_dbPath))
+        {
+            raw.Execute("CREATE TABLE AppMetadata (Id INTEGER PRIMARY KEY, SchemaVersion INTEGER, SeedCompleted INTEGER)");
+            raw.Execute("INSERT INTO AppMetadata (Id, SchemaVersion, SeedCompleted) VALUES (1, 1, 1)");
+            raw.Execute("CREATE TABLE Exercises (Id INTEGER PRIMARY KEY AUTOINCREMENT, Name TEXT NOT NULL, MuscleGroup INTEGER, Notes TEXT, SeedKey TEXT, IsArchived INTEGER)");
+            raw.Execute("INSERT INTO Exercises (Id, Name, MuscleGroup, Notes, SeedKey, IsArchived) VALUES (10, 'Przysiad', 2, 'Notatka MVP', 'back-squat', 0)");
+            raw.Execute("CREATE TABLE WorkoutPlans (Id INTEGER PRIMARY KEY AUTOINCREMENT, Name TEXT NOT NULL, Notes TEXT, CreatedAtUtc INTEGER)");
+            raw.Execute("CREATE TABLE PlanExercises (Id INTEGER PRIMARY KEY AUTOINCREMENT, PlanId INTEGER, ExerciseId INTEGER, SortOrder INTEGER, DefaultSets INTEGER, RestSeconds INTEGER)");
+            raw.Execute("CREATE TABLE WorkoutSessions (Id INTEGER PRIMARY KEY AUTOINCREMENT, PlanId INTEGER, PlanNameSnapshot TEXT NOT NULL, StartedAtUtc INTEGER, FinishedAtUtc INTEGER, IsCompleted INTEGER, Notes TEXT)");
+            raw.Execute("INSERT INTO WorkoutSessions (Id, PlanId, PlanNameSnapshot, StartedAtUtc, FinishedAtUtc, IsCompleted, Notes) VALUES (20, NULL, 'Szybki trening', ?, ?, 1, 'Dobry dzień')", t, t);
+            raw.Execute("CREATE TABLE WorkoutSets (Id INTEGER PRIMARY KEY AUTOINCREMENT, SessionId INTEGER, ExerciseId INTEGER, ExerciseOrder INTEGER, SetOrder INTEGER, WeightKg REAL, Reps INTEGER, IsWarmup INTEGER, IsCompleted INTEGER)");
+            raw.Execute("INSERT INTO WorkoutSets (Id, SessionId, ExerciseId, ExerciseOrder, SetOrder, WeightKg, Reps, IsWarmup, IsCompleted) VALUES (30, 20, 10, 0, 0, 100, 5, 0, 1)");
+        }
+
+        var db = new DatabaseService(_dbPath);
+        await db.InitializeAsync();
+
+        // Kopia bezpieczeństwa v1 powstała PRZED migracją
+        var bakPath = _dbPath + ".v1.bak";
+        Assert.True(File.Exists(bakPath));
+        using (var bakCheck = new SQLiteConnection(bakPath, SQLiteOpenFlags.ReadOnly))
+        {
+            var hasBodyTableInBak = bakCheck.ExecuteScalar<int>(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'BodyMeasurements'");
+            Assert.Equal(0, hasBodyTableInBak);
+        }
+
+        // Istniejące dane i notatki z MVP przetrwały migrację
+        var ex = await db.GetExerciseByIdAsync(10);
+        Assert.NotNull(ex);
+        Assert.Equal("Notatka MVP", ex.Notes);
+
+        var session = await db.GetSessionByIdAsync(20);
+        Assert.NotNull(session);
+        Assert.Equal("Dobry dzień", session.Notes);
+
+        var sets = await db.GetSessionSetsAsync(20);
+        var migratedSet = Assert.Single(sets);
+        Assert.Equal(100, migratedSet.WeightKg);
+        Assert.Null(migratedSet.EffortValue);
+
+        // Nowe pola V2 i tabela pomiarów działają bez problemu
+        migratedSet.EffortValue = 8.5;
+        migratedSet.EffortMode = EffortMode.Rpe;
+        migratedSet.Note = "Ciężko ale czysto";
+        await db.SaveSetAsync(migratedSet);
+
+        var measurementId = await db.SaveBodyMeasurementAsync(new BodyMeasurementEntity
+        {
+            MeasuredAtUtc = t.AddDays(1),
+            WeightKg = 81.2,
+            Note = "Na czczo"
+        });
+        Assert.True(measurementId > 0);
+        Assert.Single(await db.GetBodyMeasurementsAsync());
+    }
 }

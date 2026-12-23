@@ -13,6 +13,7 @@ public sealed class LineChartDrawable : IDrawable
     public IReadOnlyList<ProgressPointDto> Points { get; set; } = [];
     public Color LineColor { get; set; } = Color.FromArgb("#34D399");
     public string UnitSuffix { get; set; } = "kg";
+    public string DateFormat { get; set; } = "dd.MM";
 
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
@@ -71,7 +72,7 @@ public sealed class LineChartDrawable : IDrawable
 
             // Etykieta osi X
             canvas.DrawString(
-                single.DateUtc.ToLocalTime().ToString("dd.MM"),
+                single.DateUtc.ToLocalTime().ToString(DateFormat),
                 cx - 24f,
                 plotBottom + 6f,
                 48f,
@@ -120,8 +121,8 @@ public sealed class LineChartDrawable : IDrawable
             VerticalAlignment.Center);
 
         // Skrajne etykiety dat osi X
-        var firstDate = Points[0].DateUtc.ToLocalTime().ToString("dd.MM");
-        var lastDate = Points[^1].DateUtc.ToLocalTime().ToString("dd.MM");
+        var firstDate = Points[0].DateUtc.ToLocalTime().ToString(DateFormat);
+        var lastDate = Points[^1].DateUtc.ToLocalTime().ToString(DateFormat);
 
         canvas.DrawString(
             firstDate,

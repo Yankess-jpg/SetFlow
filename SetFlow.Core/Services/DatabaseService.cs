@@ -58,6 +58,7 @@ public sealed class DatabaseService : IDatabaseService
             await _db.CreateTableAsync<PlanExerciseEntity>().ConfigureAwait(false);
             await _db.CreateTableAsync<WorkoutSessionEntity>().ConfigureAwait(false);
             await _db.CreateTableAsync<WorkoutSetEntity>().ConfigureAwait(false);
+            await _db.CreateTableAsync<BodyMeasurementEntity>().ConfigureAwait(false);
 
             var metadata = await _db.FindAsync<AppMetadataEntity>(MetadataRowId).ConfigureAwait(false);
             if (metadata is null)
@@ -74,6 +75,10 @@ public sealed class DatabaseService : IDatabaseService
             {
                 await _db.RunInTransactionAsync(conn =>
                 {
+                    EnsureColumnExists(conn, "WorkoutSets", "EffortValue", "REAL");
+                    EnsureColumnExists(conn, "WorkoutSets", "EffortMode", "INTEGER");
+                    EnsureColumnExists(conn, "WorkoutSets", "Note", "TEXT");
+
                     metadata.SchemaVersion = CurrentSchemaVersion;
                     conn.Update(metadata);
                 }).ConfigureAwait(false);
@@ -421,6 +426,56 @@ public sealed class DatabaseService : IDatabaseService
         }).ConfigureAwait(false);
     }
 
+    public async Task<List<BodyMeasurementEntity>> GetBodyMeasurementsAsync()
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        var items = await _db.Table<BodyMeasurementEntity>().ToListAsync().ConfigureAwait(false);
+        return items.OrderByDescending(m => m.MeasuredAtUtc).ToList();
+    }
+
+    public async Task<BodyMeasurementEntity?> GetBodyMeasurementByIdAsync(int id)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        return await _db.FindAsync<BodyMeasurementEntity>(id).ConfigureAwait(false);
+    }
+
+    public async Task<int> SaveBodyMeasurementAsync(BodyMeasurementEntity measurement)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+
+        var hasAnyValue =
+            measurement.WeightKg.HasValue ||
+            measurement.WaistCm.HasValue ||
+            measurement.ChestCm.HasValue ||
+            measurement.BicepCm.HasValue ||
+            measurement.ThighCm.HasValue ||
+            measurement.HipsCm.HasValue ||
+            !string.IsNullOrWhiteSpace(measurement.Note);
+
+        if (!hasAnyValue)
+            throw new ArgumentException("Uzupełnij co najmniej jeden pomiar lub notatkę.", nameof(measurement));
+
+        if (measurement.MeasuredAtUtc == default)
+            measurement.MeasuredAtUtc = DateTimeOffset.UtcNow;
+        else
+            measurement.MeasuredAtUtc = measurement.MeasuredAtUtc.ToUniversalTime();
+
+        if (measurement.Id == 0)
+        {
+            await _db.InsertAsync(measurement).ConfigureAwait(false);
+            return measurement.Id;
+        }
+
+        await _db.UpdateAsync(measurement).ConfigureAwait(false);
+        return measurement.Id;
+    }
+
+    public async Task DeleteBodyMeasurementAsync(int id)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        await _db.DeleteAsync<BodyMeasurementEntity>(id).ConfigureAwait(false);
+    }
+
     public async Task<BackupEnvelope> ExportBackupAsync(string appVersion, DateTimeOffset exportedAtUtc)
     {
         await InitializeAsync().ConfigureAwait(false);
@@ -434,7 +489,8 @@ public sealed class DatabaseService : IDatabaseService
             Plans = await _db.Table<WorkoutPlanEntity>().OrderBy(p => p.Id).ToListAsync().ConfigureAwait(false),
             PlanExercises = await _db.Table<PlanExerciseEntity>().OrderBy(p => p.Id).ToListAsync().ConfigureAwait(false),
             Sessions = await _db.Table<WorkoutSessionEntity>().OrderBy(s => s.Id).ToListAsync().ConfigureAwait(false),
-            Sets = await _db.Table<WorkoutSetEntity>().OrderBy(s => s.Id).ToListAsync().ConfigureAwait(false)
+            Sets = await _db.Table<WorkoutSetEntity>().OrderBy(s => s.Id).ToListAsync().ConfigureAwait(false),
+            BodyMeasurements = await _db.Table<BodyMeasurementEntity>().OrderBy(m => m.Id).ToListAsync().ConfigureAwait(false)
         };
     }
 
@@ -444,6 +500,7 @@ public sealed class DatabaseService : IDatabaseService
 
         await _db.RunInTransactionAsync(conn =>
         {
+            conn.Execute("DELETE FROM BodyMeasurements");
             conn.Execute("DELETE FROM WorkoutSets");
             conn.Execute("DELETE FROM WorkoutSessions");
             conn.Execute("DELETE FROM PlanExercises");
@@ -482,14 +539,36 @@ public sealed class DatabaseService : IDatabaseService
             foreach (var set in backup.Sets)
             {
                 conn.Execute(
-                    "INSERT INTO WorkoutSets (Id, SessionId, ExerciseId, ExerciseOrder, SetOrder, WeightKg, Reps, IsWarmup, IsCompleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    set.Id, set.SessionId, set.ExerciseId, set.ExerciseOrder, set.SetOrder, set.WeightKg, set.Reps, set.IsWarmup ? 1 : 0, set.IsCompleted ? 1 : 0);
+                    "INSERT INTO WorkoutSets (Id, SessionId, ExerciseId, ExerciseOrder, SetOrder, WeightKg, Reps, IsWarmup, IsCompleted, EffortValue, EffortMode, Note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    set.Id, set.SessionId, set.ExerciseId, set.ExerciseOrder, set.SetOrder, set.WeightKg, set.Reps,
+                    set.IsWarmup ? 1 : 0, set.IsCompleted ? 1 : 0, set.EffortValue, set.EffortMode.HasValue ? (int)set.EffortMode.Value : null, set.Note);
+            }
+
+            foreach (var m in backup.BodyMeasurements)
+            {
+                conn.Execute(
+                    "INSERT INTO BodyMeasurements (Id, MeasuredAtUtc, WeightKg, WaistCm, ChestCm, BicepCm, ThighCm, HipsCm, Note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    m.Id, m.MeasuredAtUtc, m.WeightKg, m.WaistCm, m.ChestCm, m.BicepCm, m.ThighCm, m.HipsCm, m.Note);
             }
 
             conn.Execute(
                 "INSERT OR REPLACE INTO AppMetadata (Id, SchemaVersion, SeedCompleted) VALUES (?, ?, 1)",
                 MetadataRowId, CurrentSchemaVersion);
         }).ConfigureAwait(false);
+    }
+
+    private sealed class TableColumnInfo
+    {
+        public string name { get; set; } = string.Empty;
+    }
+
+    private static void EnsureColumnExists(SQLiteConnection conn, string tableName, string columnName, string sqlType)
+    {
+        var columns = conn.Query<TableColumnInfo>($"PRAGMA table_info(\"{tableName}\")");
+        if (columns.Any(c => string.Equals(c.name, columnName, StringComparison.OrdinalIgnoreCase)))
+            return;
+
+        conn.Execute($"ALTER TABLE \"{tableName}\" ADD COLUMN \"{columnName}\" {sqlType}");
     }
 
     private int? TryReadExistingSchemaVersion()

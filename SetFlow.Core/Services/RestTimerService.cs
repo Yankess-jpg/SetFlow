@@ -9,6 +9,12 @@ public sealed class RestTimerService : IRestTimerService
     private readonly IVibrationService? _vibrationService;
     private readonly IRestTimerStateStore? _stateStore;
     private readonly Func<bool>? _isVibrationEnabled;
+    private readonly ILocalNotificationService? _notificationService;
+    private readonly Func<bool>? _isSoundEnabled;
+    private readonly Func<bool>? _isBackgroundNotificationEnabled;
+
+    private readonly SemaphoreSlim _notificationLock = new(1, 1);
+    private long _notificationVersion;
 
     public RestTimerState State { get; private set; } = RestTimerState.Idle;
     public TimeSpan Remaining { get; private set; } = TimeSpan.Zero;
@@ -20,12 +26,18 @@ public sealed class RestTimerService : IRestTimerService
         TimeProvider? timeProvider = null,
         IVibrationService? vibrationService = null,
         IRestTimerStateStore? stateStore = null,
-        Func<bool>? isVibrationEnabled = null)
+        Func<bool>? isVibrationEnabled = null,
+        ILocalNotificationService? notificationService = null,
+        Func<bool>? isSoundEnabled = null,
+        Func<bool>? isBackgroundNotificationEnabled = null)
     {
         _timeProvider = timeProvider ?? TimeProvider.System;
         _vibrationService = vibrationService;
         _stateStore = stateStore;
         _isVibrationEnabled = isVibrationEnabled;
+        _notificationService = notificationService;
+        _isSoundEnabled = isSoundEnabled;
+        _isBackgroundNotificationEnabled = isBackgroundNotificationEnabled;
 
         RestoreState();
     }
@@ -43,6 +55,7 @@ public sealed class RestTimerService : IRestTimerService
         TargetEndTimeUtc = now + duration;
 
         PersistState();
+        EnqueueSchedule(TargetEndTimeUtc.Value);
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -65,6 +78,7 @@ public sealed class RestTimerService : IRestTimerService
         TargetEndTimeUtc = null;
 
         PersistState();
+        EnqueueCancel();
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -79,6 +93,7 @@ public sealed class RestTimerService : IRestTimerService
         TargetEndTimeUtc = now + Remaining;
 
         PersistState();
+        EnqueueSchedule(TargetEndTimeUtc.Value);
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -104,6 +119,7 @@ public sealed class RestTimerService : IRestTimerService
                 Remaining = updated;
                 TargetEndTimeUtc = now + updated;
                 PersistState();
+                EnqueueSchedule(TargetEndTimeUtc.Value);
                 StateChanged?.Invoke(this, EventArgs.Empty);
                 break;
             }
@@ -138,6 +154,7 @@ public sealed class RestTimerService : IRestTimerService
         TargetEndTimeUtc = null;
 
         _stateStore?.Clear();
+        EnqueueCancel();
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -155,6 +172,14 @@ public sealed class RestTimerService : IRestTimerService
             return;
 
         ReconcileRunning(_timeProvider.GetUtcNow());
+    }
+
+    public void RescheduleNotification()
+    {
+        if (State == RestTimerState.Running && TargetEndTimeUtc.HasValue)
+            EnqueueSchedule(TargetEndTimeUtc.Value);
+        else
+            EnqueueCancel();
     }
 
     private void ReconcileRunning(DateTimeOffset now)
@@ -181,6 +206,7 @@ public sealed class RestTimerService : IRestTimerService
         TargetEndTimeUtc = null;
 
         _stateStore?.Clear();
+        EnqueueCancel();
 
         if (vibrate && (_isVibrationEnabled?.Invoke() ?? true) && (_vibrationService?.IsSupported ?? false))
             _vibrationService.Vibrate(DefaultVibrationDuration);
@@ -219,6 +245,66 @@ public sealed class RestTimerService : IRestTimerService
                 Remaining = TimeSpan.Zero;
                 TargetEndTimeUtc = null;
                 break;
+        }
+    }
+
+    private void EnqueueSchedule(DateTimeOffset targetEndUtc)
+    {
+        if (_notificationService is null)
+            return;
+
+        var version = Interlocked.Increment(ref _notificationVersion);
+        var backgroundEnabled = _isBackgroundNotificationEnabled?.Invoke() ?? true;
+        var soundEnabled = _isSoundEnabled?.Invoke() ?? true;
+        var vibrateEnabled = _isVibrationEnabled?.Invoke() ?? true;
+
+        _ = RunNotificationOperationAsync(version, async () =>
+        {
+            if (!backgroundEnabled)
+            {
+                await _notificationService.CancelRestFinishedAsync().ConfigureAwait(false);
+                return;
+            }
+
+            await _notificationService.ScheduleRestFinishedAsync(
+                targetEndUtc,
+                "Koniec przerwy",
+                "Czas na kolejną serię.",
+                soundEnabled,
+                vibrateEnabled).ConfigureAwait(false);
+        });
+    }
+
+    private void EnqueueCancel()
+    {
+        if (_notificationService is null)
+            return;
+
+        var version = Interlocked.Increment(ref _notificationVersion);
+
+        _ = RunNotificationOperationAsync(
+            version,
+            () => _notificationService.CancelRestFinishedAsync());
+    }
+
+    private async Task RunNotificationOperationAsync(long version, Func<Task> operation)
+    {
+        await _notificationLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            // Pomijamy przestarzałe operacje, jeśli zdążyło przyjść nowsze polecenie (np. +30s -> Pomiń)
+            if (Volatile.Read(ref _notificationVersion) != version)
+                return;
+
+            await operation().ConfigureAwait(false);
+        }
+        catch
+        {
+            // Powiadomienie w tle jest best-effort i nie może wywrócić aktywnego treningu
+        }
+        finally
+        {
+            _notificationLock.Release();
         }
     }
 }

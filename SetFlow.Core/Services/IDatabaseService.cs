@@ -36,6 +36,12 @@ public interface IDatabaseService
     Task CompleteSessionAsync(int sessionId, DateTimeOffset finishedAtUtc, string? notes = null);
     Task DeleteSessionAsync(int sessionId);
 
+    // Pomiary ciała (V2)
+    Task<List<BodyMeasurementEntity>> GetBodyMeasurementsAsync();
+    Task<BodyMeasurementEntity?> GetBodyMeasurementByIdAsync(int id);
+    Task<int> SaveBodyMeasurementAsync(BodyMeasurementEntity measurement);
+    Task DeleteBodyMeasurementAsync(int id);
+
     // Kopia zapasowa
     Task<BackupEnvelope> ExportBackupAsync(string appVersion, DateTimeOffset exportedAtUtc);
     Task ReplaceAllDataAsync(BackupEnvelope backup);

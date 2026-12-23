@@ -75,4 +75,22 @@ public partial class WorkoutPage : ContentPage
         if (sender is BindableObject { BindingContext: WorkoutExerciseGroupViewModel group })
             _viewModel.AddSetCommand.Execute(group);
     }
+
+    private void OnPickEffortTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: WorkoutSetRowViewModel row })
+            _viewModel.PickEffortCommand.Execute(row);
+    }
+
+    private void OnEditSetNoteTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: WorkoutSetRowViewModel row })
+            _viewModel.EditSetNoteCommand.Execute(row);
+    }
+
+    private void OnEditExerciseNoteTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: WorkoutExerciseGroupViewModel group })
+            _viewModel.EditExerciseNoteCommand.Execute(group);
+    }
 }

@@ -7,7 +7,7 @@ namespace SetFlow.Core.Services;
 
 public sealed class BackupEnvelope
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
 
     public int? SchemaVersion { get; set; }
     public string AppVersion { get; set; } = "1.0";
@@ -18,10 +18,20 @@ public sealed class BackupEnvelope
     public List<PlanExerciseEntity> PlanExercises { get; set; } = [];
     public List<WorkoutSessionEntity> Sessions { get; set; } = [];
     public List<WorkoutSetEntity> Sets { get; set; } = [];
+    public List<BodyMeasurementEntity> BodyMeasurements { get; set; } = [];
 }
 
 public static class BackupSerializer
 {
+    private static readonly string[] KnownMvpSectionKeys =
+    [
+        "exercises",
+        "plans",
+        "planExercises",
+        "sessions",
+        "sets"
+    ];
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
@@ -29,13 +39,38 @@ public static class BackupSerializer
         PropertyNameCaseInsensitive = true
     };
 
-    public static string SerializeJson(BackupEnvelope envelope) =>
-        JsonSerializer.Serialize(envelope, JsonOptions);
+    public static string SerializeJson(BackupEnvelope envelope)
+    {
+        envelope.SchemaVersion ??= BackupEnvelope.CurrentSchemaVersion;
+        return JsonSerializer.Serialize(envelope, JsonOptions);
+    }
 
     public static BackupEnvelope DeserializeAndValidateJson(string json)
     {
         if (string.IsNullOrWhiteSpace(json))
             throw new InvalidDataException("Plik kopii zapasowej jest pusty.");
+
+        bool hasSchemaVersionKey;
+        bool hasAnyMvpSection;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+                throw new InvalidDataException("Nieprawidłowy format JSON — oczekiwano obiektu.");
+
+            hasSchemaVersionKey = doc.RootElement.EnumerateObject()
+                .Any(p => string.Equals(p.Name, "schemaVersion", StringComparison.OrdinalIgnoreCase));
+
+            hasAnyMvpSection = doc.RootElement.EnumerateObject()
+                .Any(p => KnownMvpSectionKeys.Any(k => string.Equals(p.Name, k, StringComparison.OrdinalIgnoreCase)));
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException($"Nieprawidłowy format JSON: {ex.Message}", ex);
+        }
+
+        if (!hasSchemaVersionKey && !hasAnyMvpSection)
+            throw new InvalidDataException("Plik nie zawiera pola schemaVersion ani danych kopii SetFlow.");
 
         BackupEnvelope? envelope;
         try
@@ -50,24 +85,27 @@ public static class BackupSerializer
         if (envelope is null)
             throw new InvalidDataException("Nie udało się odczytać kopii zapasowej.");
 
-        if (!envelope.SchemaVersion.HasValue)
-            throw new InvalidDataException("Brak pola schemaVersion w pliku kopii zapasowej.");
-
-        if (envelope.SchemaVersion.Value != BackupEnvelope.CurrentSchemaVersion)
+        var effectiveVersion = envelope.SchemaVersion ?? 1;
+        if (effectiveVersion < 1 || effectiveVersion > BackupEnvelope.CurrentSchemaVersion)
+        {
             throw new InvalidDataException(
-                $"Nieobsługiwana wersja schematu kopii ({envelope.SchemaVersion.Value}). Oczekiwana: {BackupEnvelope.CurrentSchemaVersion}.");
+                $"Nieobsługiwana wersja schematu kopii ({effectiveVersion}). Obsługiwane: 1–{BackupEnvelope.CurrentSchemaVersion}.");
+        }
 
+        envelope.SchemaVersion = effectiveVersion;
         envelope.Exercises ??= [];
         envelope.Plans ??= [];
         envelope.PlanExercises ??= [];
         envelope.Sessions ??= [];
         envelope.Sets ??= [];
+        envelope.BodyMeasurements ??= [];
 
         ValidateUniqueIds(envelope.Exercises.Select(e => e.Id), "ćwiczeń");
         ValidateUniqueIds(envelope.Plans.Select(p => p.Id), "planów");
         ValidateUniqueIds(envelope.PlanExercises.Select(pe => pe.Id), "powiązań plan–ćwiczenie");
         ValidateUniqueIds(envelope.Sessions.Select(s => s.Id), "sesji");
         ValidateUniqueIds(envelope.Sets.Select(s => s.Id), "serii");
+        ValidateUniqueIds(envelope.BodyMeasurements.Select(m => m.Id), "pomiarów ciała");
 
         var exerciseIds = envelope.Exercises.Select(e => e.Id).ToHashSet();
         var planIds = envelope.Plans.Select(p => p.Id).ToHashSet();
@@ -97,9 +135,27 @@ public static class BackupSerializer
                 throw new InvalidDataException($"Seria (ID: {set.Id}) ma nieprawidłowy ciężar ({set.WeightKg}).");
             if (set.Reps < 0)
                 throw new InvalidDataException($"Seria (ID: {set.Id}) ma ujemną liczbę powtórzeń ({set.Reps}).");
+            if (set.EffortValue.HasValue && (!double.IsFinite(set.EffortValue.Value) || set.EffortValue.Value < 0))
+                throw new InvalidDataException($"Seria (ID: {set.Id}) ma nieprawidłową wartość wysiłku ({set.EffortValue.Value}).");
+        }
+
+        foreach (var m in envelope.BodyMeasurements)
+        {
+            ValidateOptionalPositive(m.WeightKg, m.Id, "wagi");
+            ValidateOptionalPositive(m.WaistCm, m.Id, "pasa");
+            ValidateOptionalPositive(m.ChestCm, m.Id, "klatki");
+            ValidateOptionalPositive(m.BicepCm, m.Id, "bicepsa");
+            ValidateOptionalPositive(m.ThighCm, m.Id, "uda");
+            ValidateOptionalPositive(m.HipsCm, m.Id, "bioder");
         }
 
         return envelope;
+    }
+
+    private static void ValidateOptionalPositive(double? value, int measurementId, string fieldLabel)
+    {
+        if (value.HasValue && (!double.IsFinite(value.Value) || value.Value <= 0))
+            throw new InvalidDataException($"Pomiar (ID: {measurementId}) ma nieprawidłową wartość {fieldLabel} ({value.Value}).");
     }
 
     private static void ValidateUniqueIds(IEnumerable<int> ids, string label)

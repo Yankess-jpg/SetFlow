@@ -45,6 +45,55 @@ public partial class WorkoutSetRowViewModel : ObservableObject
     [ObservableProperty]
     private bool _isCompleted;
 
+    [ObservableProperty]
+    private double? _effortValue;
+
+    [ObservableProperty]
+    private EffortMode? _effortMode;
+
+    [ObservableProperty]
+    private string? _note;
+
+    private readonly EffortMode _activeEffortMode;
+
+    public bool ShowEffortBadge => _activeEffortMode != Core.Models.EffortMode.Off || EffortValue.HasValue;
+
+    public string EffortBadgeText
+    {
+        get
+        {
+            var effectiveMode = EffortMode ?? _activeEffortMode;
+            if (EffortValue.HasValue && effectiveMode != Core.Models.EffortMode.Off)
+                return EffortHelper.FormatBadge(effectiveMode, EffortValue);
+
+            return _activeEffortMode switch
+            {
+                Core.Models.EffortMode.Rpe => "RPE",
+                Core.Models.EffortMode.Rir => "RIR",
+                _ => string.Empty
+            };
+        }
+    }
+
+    public Color EffortBadgeTextColor
+    {
+        get
+        {
+            var effectiveMode = EffortMode ?? _activeEffortMode;
+            if (!EffortValue.HasValue)
+                return Color.FromArgb("#76767F");
+
+            return EffortHelper.IsHighIntensity(effectiveMode, EffortValue)
+                ? Color.FromArgb("#F59E0B")
+                : Color.FromArgb("#9A9AA2");
+        }
+    }
+
+    public bool HasNote => !string.IsNullOrWhiteSpace(Note);
+    public Color NoteIconColor => HasNote ? Color.FromArgb("#F2F2F3") : Color.FromArgb("#76767F");
+    public Brush NoteIconBrush => new SolidColorBrush(NoteIconColor);
+    public string NotePreview => HasNote ? Note!.Trim() : "Notatka";
+
     public string SetBadgeText => IsWarmup ? "R" : SetNumber.ToString(CultureInfo.InvariantCulture);
 
     public Color SetBadgeTextColor => IsWarmup
@@ -66,6 +115,7 @@ public partial class WorkoutSetRowViewModel : ObservableObject
         WorkoutExerciseGroupViewModel parent,
         int setNumber,
         string previousHint,
+        EffortMode activeEffortMode,
         Func<WorkoutSetRowViewModel, Task> onSave,
         Action<WorkoutSetRowViewModel> onCompleted,
         Action onSummaryChanged)
@@ -73,6 +123,7 @@ public partial class WorkoutSetRowViewModel : ObservableObject
         Entity = entity;
         Parent = parent;
         PreviousHint = previousHint;
+        _activeEffortMode = activeEffortMode;
         _onSave = onSave;
         _onCompleted = onCompleted;
         _onSummaryChanged = onSummaryChanged;
@@ -83,7 +134,38 @@ public partial class WorkoutSetRowViewModel : ObservableObject
         _repsInput = entity.Reps > 0 ? entity.Reps.ToString(CultureInfo.InvariantCulture) : string.Empty;
         _isWarmup = entity.IsWarmup;
         _isCompleted = entity.IsCompleted;
+        _effortValue = entity.EffortValue;
+        _effortMode = entity.EffortMode;
+        _note = entity.Note;
         _suppressCallbacks = false;
+    }
+
+    partial void OnEffortValueChanged(double? value)
+    {
+        Entity.EffortValue = value;
+        OnPropertyChanged(nameof(ShowEffortBadge));
+        OnPropertyChanged(nameof(EffortBadgeText));
+        OnPropertyChanged(nameof(EffortBadgeTextColor));
+        if (!_suppressCallbacks)
+            _ = _onSave(this);
+    }
+
+    partial void OnEffortModeChanged(EffortMode? value)
+    {
+        Entity.EffortMode = value;
+        OnPropertyChanged(nameof(EffortBadgeText));
+        OnPropertyChanged(nameof(EffortBadgeTextColor));
+    }
+
+    partial void OnNoteChanged(string? value)
+    {
+        Entity.Note = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        OnPropertyChanged(nameof(HasNote));
+        OnPropertyChanged(nameof(NoteIconColor));
+        OnPropertyChanged(nameof(NoteIconBrush));
+        OnPropertyChanged(nameof(NotePreview));
+        if (!_suppressCallbacks)
+            _ = _onSave(this);
     }
 
     partial void OnSetNumberChanged(int value) => OnPropertyChanged(nameof(SetBadgeText));
@@ -165,7 +247,7 @@ public partial class WorkoutSetRowViewModel : ObservableObject
     public void ToggleCompleted() => IsCompleted = !IsCompleted;
 }
 
-public sealed class WorkoutExerciseGroupViewModel
+public sealed partial class WorkoutExerciseGroupViewModel : ObservableObject
 {
     public int ExerciseId { get; }
     public int ExerciseOrder { get; }
@@ -176,13 +258,21 @@ public sealed class WorkoutExerciseGroupViewModel
     public string LastHintText { get; }
     public ObservableCollection<WorkoutSetRowViewModel> Sets { get; } = [];
 
+    [ObservableProperty]
+    private string? _exerciseNotes;
+
+    public bool HasExerciseNotes => !string.IsNullOrWhiteSpace(ExerciseNotes);
+    public Color ExerciseNoteIconColor => HasExerciseNotes ? Color.FromArgb("#F2F2F3") : Color.FromArgb("#76767F");
+    public Brush ExerciseNoteIconBrush => new SolidColorBrush(ExerciseNoteIconColor);
+
     public WorkoutExerciseGroupViewModel(
         int exerciseId,
         int exerciseOrder,
         string name,
         MuscleGroup muscleGroup,
         int restSeconds,
-        string lastHintText)
+        string lastHintText,
+        string? exerciseNotes = null)
     {
         ExerciseId = exerciseId;
         ExerciseOrder = exerciseOrder;
@@ -191,6 +281,14 @@ public sealed class WorkoutExerciseGroupViewModel
         AccentColor = MuscleGroupUiHelper.GetAccentColor(muscleGroup);
         RestSeconds = restSeconds;
         LastHintText = lastHintText;
+        _exerciseNotes = exerciseNotes;
+    }
+
+    partial void OnExerciseNotesChanged(string? value)
+    {
+        OnPropertyChanged(nameof(HasExerciseNotes));
+        OnPropertyChanged(nameof(ExerciseNoteIconColor));
+        OnPropertyChanged(nameof(ExerciseNoteIconBrush));
     }
 
     public void RenumberSets()
@@ -228,6 +326,9 @@ public partial class WorkoutViewModel : ObservableObject
 
     [ObservableProperty]
     private string _sessionTitle = "Trening";
+
+    [ObservableProperty]
+    private string _sessionNotes = string.Empty;
 
     [ObservableProperty]
     private string _defaultRestText = "01:30";
@@ -412,7 +513,8 @@ public partial class WorkoutViewModel : ObservableObject
             exercise.Name,
             exercise.MuscleGroup,
             restSeconds,
-            hintText);
+            hintText,
+            exercise.Notes);
 
         var firstSet = new WorkoutSetEntity
         {
@@ -498,13 +600,101 @@ public partial class WorkoutViewModel : ObservableObject
             return;
         }
 
-        await _database.CompleteSessionAsync(_activeSession.Id, DateTimeOffset.UtcNow);
+        await _database.CompleteSessionAsync(
+            _activeSession.Id,
+            DateTimeOffset.UtcNow,
+            string.IsNullOrWhiteSpace(SessionNotes) ? null : SessionNotes.Trim());
         _restTimer.Skip();
         ClearActiveSessionView();
         UpdateKeepScreenOn();
 
         _completedSessions = await _database.GetCompletedSessionsAsync();
         await Shell.Current.DisplayAlertAsync("Gotowe", "Trening zapisany w historii.", "OK");
+    }
+
+    [RelayCommand]
+    private async Task PickEffortAsync(WorkoutSetRowViewModel? row)
+    {
+        if (row is null || Shell.Current is null)
+            return;
+
+        var mode = _settings.EffortMode != EffortMode.Off ? _settings.EffortMode : row.EffortMode ?? EffortMode.Off;
+        if (mode == EffortMode.Off)
+            return;
+
+        var options = EffortHelper.GetOptions(mode)
+            .Select(v => EffortHelper.FormatBadge(mode, v))
+            .ToArray();
+
+        var choice = await Shell.Current.DisplayActionSheetAsync(
+            EffortHelper.GetModeLabel(mode),
+            "Anuluj",
+            row.EffortValue.HasValue ? "Wyczyść" : null,
+            options);
+
+        if (choice == "Wyczyść")
+        {
+            row.EffortMode = null;
+            row.EffortValue = null;
+            return;
+        }
+
+        var selected = EffortHelper.GetOptions(mode)
+            .Cast<double?>()
+            .FirstOrDefault(v => EffortHelper.FormatBadge(mode, v) == choice);
+
+        if (selected.HasValue)
+        {
+            row.EffortMode = mode;
+            row.EffortValue = selected.Value;
+        }
+    }
+
+    [RelayCommand]
+    private async Task EditSetNoteAsync(WorkoutSetRowViewModel? row)
+    {
+        if (row is null || Shell.Current is null)
+            return;
+
+        var result = await Shell.Current.DisplayPromptAsync(
+            "Notatka serii",
+            $"Seria {row.SetBadgeText} · {row.Parent.Name}",
+            "Zapisz",
+            "Anuluj",
+            placeholder: "np. lekki zapas, pauza na dole",
+            initialValue: row.Note ?? string.Empty);
+
+        if (result is null)
+            return;
+
+        row.Note = string.IsNullOrWhiteSpace(result) ? null : result.Trim();
+    }
+
+    [RelayCommand]
+    private async Task EditExerciseNoteAsync(WorkoutExerciseGroupViewModel? group)
+    {
+        if (group is null || Shell.Current is null)
+            return;
+
+        var result = await Shell.Current.DisplayPromptAsync(
+            "Notatka techniczna",
+            group.Name,
+            "Zapisz",
+            "Anuluj",
+            placeholder: "np. chwyt na szerokość barków",
+            initialValue: group.ExerciseNotes ?? string.Empty);
+
+        if (result is null)
+            return;
+
+        var trimmed = string.IsNullOrWhiteSpace(result) ? null : result.Trim();
+        group.ExerciseNotes = trimmed;
+
+        if (_exerciseMap.TryGetValue(group.ExerciseId, out var entity))
+        {
+            entity.Notes = trimmed;
+            await _database.SaveExerciseAsync(entity);
+        }
     }
 
     [RelayCommand]
@@ -550,6 +740,7 @@ public partial class WorkoutViewModel : ObservableObject
     {
         _activeSession = session;
         SessionTitle = session.PlanNameSnapshot;
+        SessionNotes = session.Notes ?? string.Empty;
         HasActiveSession = true;
 
         _planRestMap = [];
@@ -582,7 +773,8 @@ public partial class WorkoutViewModel : ObservableObject
                 ex.Name,
                 ex.MuscleGroup,
                 restSeconds,
-                hintText);
+                hintText,
+                ex.Notes);
 
             var index = 1;
             foreach (var set in setGroup.OrderBy(s => s.SetOrder))
@@ -605,6 +797,7 @@ public partial class WorkoutViewModel : ObservableObject
         HasActiveSession = false;
         HasNoExercisesInSession = true;
         SessionTitle = "Trening";
+        SessionNotes = string.Empty;
         UpdateSummary();
     }
 
@@ -618,6 +811,7 @@ public partial class WorkoutViewModel : ObservableObject
             group,
             setNumber,
             shortHint,
+            _settings.EffortMode,
             onSave: row => _database.SaveSetAsync(row.Entity),
             onCompleted: row =>
             {

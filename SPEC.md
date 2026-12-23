@@ -71,6 +71,37 @@ Pełne kryteria odbioru i kolejność wykonania znajdują się w `TASKA.md`.
 - T05: `ProgressCalculator` (objętość, 1RM Epleya `30.0`, PR, podpowiedź `Ostatnio:`, dane wykresu) + `SettingsService` (`Preferences`).
 - T06: `RestTimerService` (`TimeProvider`, `IVibrationService`, persystencja stanu, maszyna stanów, `-15 s`, `+30 s`, pauza) + podpięcie `Window.Resumed` w `App.xaml.cs`.
 - T07: `PlansPage`, `PlanEditorPage` (kolejność góra/dół), `ExercisesPage` (soft-delete + potwierdzenia `DisplayAlertAsync`).
+
+## Rozszerzenie V2 (offline SQLite, dopieszczenie DESIGN.md)
+
+### Założenia
+- Aplikacja pozostaje w pełni lokalna (SQLite + JSON/CSV backup), bez kont, chmury i API.
+- Wszystkie istniejące i nowe ekrany mają ściśle przestrzegać `DESIGN.md` (matowy grafit `#0F0F10` / `#171719` / `#212124`, ramki `1px` `#2A2A2E`, brak ciężkich cieni, monospace dla liczb/timerów, brak emoji w nawigacji).
+- Nawigacja główna zachowuje 4 zakładki (`Trening`, `Plany`, `Progres`, `Ustawienia`); w `Progres` dochodzi przełącznik segmentowy: **Ćwiczenia** | **Aktywność** | **Pomiary**.
+
+### Nowe wymagania funkcjonalne
+1. **RPE / RIR i notatki:**
+   - przełącznik w Ustawieniach: *Tryb wysiłku* (`Wyłączony` / `RPE 6–10 co 0,5` / `RIR 0–5`),
+   - opcjonalna wartość wysiłku oraz krótka notatka przy każdej serii roboczej,
+   - notatka techniczna przy ćwiczeniu (widoczna także przy kolejnych treningach) i notatka podsumowująca całą sesję,
+   - podpowiedź z poprzedniego treningu pokazuje również ostatnie RPE/RIR i skrót notatki ćwiczenia.
+2. **Pomiary ciała:**
+   - nowa tabela `BodyMeasurementEntity` (`Id`, `MeasuredAtUtc`, `WeightKg`, `WaistCm`, `ChestCm`, `BicepCm`, `ThighCm`, `HipsCm`, `Note` — wszystkie pomiary opcjonalne, wystarczy uzupełnić co najmniej jedno pole),
+   - wybór metryki, zakresu czasu (`1M` / `3M` / `6M` / `Rok` / `Wszystko`), karta KPI (ostatni wynik + delta vs poprzedni wpis), wykres oparty na istniejącym `LineChartDrawable`, pełny CRUD z akceptacją przecinka i kropki.
+3. **Kalendarz, serie i mapa aktywności:**
+   - agregacja ukończonych sesji w lokalnej strefie czasowej,
+   - mapa aktywności (`GraphicsView` — `ActivityHeatmapDrawable`, ostatnie ~12–16 tygodni w stonowanej skali grafit → szmaragd z `DESIGN.md`) oraz prosty widok miesiąca,
+   - dotknięcie dnia pokazuje podsumowanie odbytych sesji z przejściem do szczegółów,
+   - statystyki: bieżąca/najdłuższa seria dni aktywnych, bieżąca seria tygodniowa (cel np. 3 treningi/tydzień konfigurowany w Ustawieniach), liczba treningów w miesiącu.
+4. **Dźwięk i powiadomienia timera w tle:**
+   - interfejs `ILocalNotificationService` (`RequestPermissionAsync`, `ScheduleRestFinishedAsync`, `CancelRestFinishedAsync`),
+   - przy starcie/wznowieniu lub zmianie czasu przerwy (`-15 s` / `+30 s`) timer planuje lokalne powiadomienie z dźwiękiem na `targetEndTimeUtc`; przy `Pomiń`, `Pauza` lub powrocie do aktywnego ekranu po czasie powiadomienie jest anulowane/czyszczone,
+   - osobne przełączniki w `SettingsPage`: dźwięk końca przerwy, wibracja, powiadomienie w tle (i przycisk sprawdzenia/nadania zgody).
+5. **Kopia zapasowa V2 i migracje:**
+   - bezpieczna migracja SQLite z MVP bez usuwania dotychczasowych treningów,
+   - eksport JSON z polem `schemaVersion: 2` (wszystkie nowe tabele i pola),
+   - wstecznie kompatybilny import starszego JSON (`v1`),
+   - eksport pomiarów ciała do CSV obok historii treningów.
 - T08: `WorkoutPage` (aktywny trening, szybki start, obsługa istniejącej aktywnej sesji, podpowiedź `Ostatnio:`, serie, timer, `KeepScreenOn` z resetem).
 - T09: `LineChartDrawable` (`GraphicsView`, obsługa 0/1 punktu) + `ProgressPage` (wykresy, PR, lista i `SessionDetailPage`/modal, usuwanie z potwierdzeniem `DisplayAlertAsync`).
 - T10: `SettingsPage` + `BackupService` (atomowy import/eksport JSON z `schemaVersion`, eksport CSV pod polski Excel, fallback MIME `*/*`).

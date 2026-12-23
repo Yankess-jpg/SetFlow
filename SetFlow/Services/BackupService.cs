@@ -21,7 +21,7 @@ public sealed class BackupService
             DateTimeOffset.UtcNow);
 
         var json = BackupSerializer.SerializeJson(envelope);
-        var fileName = $"setflow-backup-{DateTimeOffset.Now:yyyyMMdd-HHmm}.json";
+        var fileName = $"setflow-backup-{DateTimeOffset.Now:yyyyMMdd-HHmmss}.json";
         var filePath = Path.Combine(FileSystem.CacheDirectory, fileName);
 
         await File.WriteAllTextAsync(filePath, json, Encoding.UTF8);
@@ -73,7 +73,7 @@ public sealed class BackupService
             DateTimeOffset.UtcNow);
 
         var csv = CsvExporter.BuildHistoryCsv(envelope.Sessions, envelope.Sets, envelope.Exercises);
-        var fileName = $"setflow-historia-{DateTimeOffset.Now:yyyyMMdd-HHmm}.csv";
+        var fileName = $"setflow-historia-{DateTimeOffset.Now:yyyyMMdd-HHmmss}.csv";
         var filePath = Path.Combine(FileSystem.CacheDirectory, fileName);
 
         await File.WriteAllTextAsync(filePath, csv, Utf8Bom);

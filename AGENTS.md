@@ -4,7 +4,7 @@
 - W pełni lokalna aplikacja offline (.NET MAUI + SQLite) na własny użytek.
 - NIE używaj pluginów `firebase`, `google-cloud-developer`, `figma` ani `gdocs`.
 - NIE dodawaj backendu, logowania, kluczy API, usług chmurowych ani zbędnych paczek NuGet (trzymaj się `CommunityToolkit.Mvvm`, `sqlite-net-pcl` i wbudowanego `GraphicsView` do wykresów; nie dodawaj `CommunityToolkit.Maui` bez osobnej decyzji).
-- NIE używaj uprawnień sieciowych ani `android:allowBackup="true"` w `AndroidManifest.xml` (tylko `VIBRATE`).
+- NIE używaj uprawnień sieciowych ani `android:allowBackup="true"` w `AndroidManifest.xml` (w MVP tylko `VIBRATE`; w V2 T21–T22 dopuszczone jest jawnie `POST_NOTIFICATIONS` dla powiadomień timera w tle).
 
 ## Hierarchia pluginów i skilli
 - **`ponytail` (prostota):** pisz najprostszy działający kod zgodny z `SPEC.md`. Zero zbędnych warstw i refaktorów spoza bieżącego tasku (interfejsy tylko tam, gdzie realnie separują platformę/IO lub testy).

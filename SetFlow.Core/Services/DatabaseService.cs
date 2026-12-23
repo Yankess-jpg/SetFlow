@@ -5,9 +5,10 @@ namespace SetFlow.Core.Services;
 
 public sealed class DatabaseService : IDatabaseService
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = BackupEnvelope.CurrentSchemaVersion;
     private const int MetadataRowId = 1;
 
+    private readonly string _databasePath;
     private readonly SQLiteAsyncConnection _db;
     private readonly SemaphoreSlim _initLock = new(1, 1);
     private bool _initialized;
@@ -17,6 +18,7 @@ public sealed class DatabaseService : IDatabaseService
         if (string.IsNullOrWhiteSpace(databasePath))
             throw new ArgumentException("Ścieżka bazy danych nie może być pusta.", nameof(databasePath));
 
+        _databasePath = databasePath;
         var directory = Path.GetDirectoryName(databasePath);
         if (!string.IsNullOrEmpty(directory))
             Directory.CreateDirectory(directory);
@@ -36,6 +38,19 @@ public sealed class DatabaseService : IDatabaseService
         {
             if (_initialized)
                 return;
+
+            var existingVersion = TryReadExistingSchemaVersion();
+            if (existingVersion.HasValue)
+            {
+                if (existingVersion.Value > CurrentSchemaVersion)
+                {
+                    throw new InvalidOperationException(
+                        $"Baza danych ma nowszą wersję schematu ({existingVersion.Value}) niż obsługiwana przez aplikację ({CurrentSchemaVersion}).");
+                }
+
+                if (existingVersion.Value < CurrentSchemaVersion)
+                    CreatePreMigrationBackup(existingVersion.Value);
+            }
 
             await _db.CreateTableAsync<AppMetadataEntity>().ConfigureAwait(false);
             await _db.CreateTableAsync<ExerciseEntity>().ConfigureAwait(false);
@@ -57,8 +72,11 @@ public sealed class DatabaseService : IDatabaseService
             }
             else if (metadata.SchemaVersion < CurrentSchemaVersion)
             {
-                metadata.SchemaVersion = CurrentSchemaVersion;
-                await _db.UpdateAsync(metadata).ConfigureAwait(false);
+                await _db.RunInTransactionAsync(conn =>
+                {
+                    metadata.SchemaVersion = CurrentSchemaVersion;
+                    conn.Update(metadata);
+                }).ConfigureAwait(false);
             }
 
             if (!metadata.SeedCompleted)
@@ -259,6 +277,22 @@ public sealed class DatabaseService : IDatabaseService
             .ConfigureAwait(false);
     }
 
+    public async Task<List<WorkoutSetEntity>> GetSetsForSessionsAsync(IReadOnlyCollection<int> sessionIds)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        if (sessionIds.Count == 0)
+            return [];
+
+        var idSet = sessionIds.ToHashSet();
+        var allSets = await _db.Table<WorkoutSetEntity>().ToListAsync().ConfigureAwait(false);
+        return allSets
+            .Where(s => idSet.Contains(s.SessionId))
+            .OrderBy(s => s.SessionId)
+            .ThenBy(s => s.ExerciseOrder)
+            .ThenBy(s => s.SetOrder)
+            .ToList();
+    }
+
     public async Task<List<WorkoutSetEntity>> GetCompletedSetsForExerciseAsync(int exerciseId)
     {
         await InitializeAsync().ConfigureAwait(false);
@@ -456,5 +490,33 @@ public sealed class DatabaseService : IDatabaseService
                 "INSERT OR REPLACE INTO AppMetadata (Id, SchemaVersion, SeedCompleted) VALUES (?, ?, 1)",
                 MetadataRowId, CurrentSchemaVersion);
         }).ConfigureAwait(false);
+    }
+
+    private int? TryReadExistingSchemaVersion()
+    {
+        if (!File.Exists(_databasePath))
+            return null;
+
+        using var probe = new SQLiteConnection(_databasePath, SQLiteOpenFlags.ReadOnly);
+        var hasMetadataTable = probe.ExecuteScalar<int>(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'AppMetadata'") > 0;
+
+        if (!hasMetadataTable)
+            return null;
+
+        var row = probe.Find<AppMetadataEntity>(MetadataRowId);
+        return row?.SchemaVersion;
+    }
+
+    private void CreatePreMigrationBackup(int fromVersion)
+    {
+        if (!File.Exists(_databasePath))
+            return;
+
+        var backupPath = $"{_databasePath}.v{fromVersion}.bak";
+        if (File.Exists(backupPath))
+            return;
+
+        File.Copy(_databasePath, backupPath, overwrite: false);
     }
 }

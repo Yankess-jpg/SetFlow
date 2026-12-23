@@ -9,7 +9,7 @@ public sealed class BackupEnvelope
 {
     public const int CurrentSchemaVersion = 1;
 
-    public int SchemaVersion { get; set; } = CurrentSchemaVersion;
+    public int? SchemaVersion { get; set; }
     public string AppVersion { get; set; } = "1.0";
     public DateTimeOffset ExportedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
@@ -50,9 +50,12 @@ public static class BackupSerializer
         if (envelope is null)
             throw new InvalidDataException("Nie udało się odczytać kopii zapasowej.");
 
-        if (envelope.SchemaVersion != BackupEnvelope.CurrentSchemaVersion)
+        if (!envelope.SchemaVersion.HasValue)
+            throw new InvalidDataException("Brak pola schemaVersion w pliku kopii zapasowej.");
+
+        if (envelope.SchemaVersion.Value != BackupEnvelope.CurrentSchemaVersion)
             throw new InvalidDataException(
-                $"Nieobsługiwana wersja schematu kopii ({envelope.SchemaVersion}). Oczekiwana: {BackupEnvelope.CurrentSchemaVersion}.");
+                $"Nieobsługiwana wersja schematu kopii ({envelope.SchemaVersion.Value}). Oczekiwana: {BackupEnvelope.CurrentSchemaVersion}.");
 
         envelope.Exercises ??= [];
         envelope.Plans ??= [];
@@ -90,6 +93,10 @@ public static class BackupSerializer
                 throw new InvalidDataException($"Seria odwołuje się do nieistniejącej sesji (ID: {set.SessionId}).");
             if (!exerciseIds.Contains(set.ExerciseId))
                 throw new InvalidDataException($"Seria odwołuje się do nieistniejącego ćwiczenia (ID: {set.ExerciseId}).");
+            if (!double.IsFinite(set.WeightKg) || set.WeightKg < 0)
+                throw new InvalidDataException($"Seria (ID: {set.Id}) ma nieprawidłowy ciężar ({set.WeightKg}).");
+            if (set.Reps < 0)
+                throw new InvalidDataException($"Seria (ID: {set.Id}) ma ujemną liczbę powtórzeń ({set.Reps}).");
         }
 
         return envelope;

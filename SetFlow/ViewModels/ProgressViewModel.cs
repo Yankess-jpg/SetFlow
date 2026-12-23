@@ -67,19 +67,19 @@ public partial class ProgressViewModel : ObservableObject
     private bool _hasNoSessions = true;
 
     [ObservableProperty]
-    private Color _maxWeightTabBg = Color.FromArgb("#212124");
+    private Color _maxWeightTabBg = Color.FromArgb("#171719");
 
     [ObservableProperty]
     private Color _maxWeightTabText = Color.FromArgb("#9A9AA2");
 
     [ObservableProperty]
-    private Color _oneRmTabBg = Color.FromArgb("#F2F2F3");
+    private Color _oneRmTabBg = Color.FromArgb("#212124");
 
     [ObservableProperty]
-    private Color _oneRmTabText = Color.FromArgb("#0F0F10");
+    private Color _oneRmTabText = Color.FromArgb("#F2F2F3");
 
     [ObservableProperty]
-    private Color _volumeTabBg = Color.FromArgb("#212124");
+    private Color _volumeTabBg = Color.FromArgb("#171719");
 
     [ObservableProperty]
     private Color _volumeTabText = Color.FromArgb("#9A9AA2");
@@ -115,10 +115,14 @@ public partial class ProgressViewModel : ObservableObject
 
         _completedSessions = await _database.GetCompletedSessionsAsync();
 
+        var setsBySession = (await _database.GetSetsForSessionsAsync(_completedSessions.Select(s => s.Id).ToList()))
+            .GroupBy(s => s.SessionId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
         CompletedSessions.Clear();
         foreach (var session in _completedSessions)
         {
-            var sets = await _database.GetSessionSetsAsync(session.Id);
+            var sets = setsBySession.TryGetValue(session.Id, out var sessionSets) ? sessionSets : [];
             var completedSets = sets.Count(s => s.IsCompleted);
             var volume = _calculator.CalculateWorkingVolume(sets);
 
@@ -240,9 +244,9 @@ public partial class ProgressViewModel : ObservableObject
 
     private void UpdateMetricTabStyles()
     {
-        var activeBg = Color.FromArgb("#F2F2F3");
-        var activeText = Color.FromArgb("#0F0F10");
-        var inactiveBg = Color.FromArgb("#212124");
+        var activeBg = Color.FromArgb("#212124");
+        var activeText = Color.FromArgb("#F2F2F3");
+        var inactiveBg = Color.FromArgb("#171719");
         var inactiveText = Color.FromArgb("#9A9AA2");
 
         MaxWeightTabBg = SelectedMetric == ProgressMetric.MaxWeight ? activeBg : inactiveBg;

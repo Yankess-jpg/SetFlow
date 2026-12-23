@@ -55,6 +55,13 @@ public class BackupSerializerTests
     }
 
     [Fact]
+    public void Deserialize_MissingSchemaVersionOrEmptyObject_Throws()
+    {
+        Assert.Throws<InvalidDataException>(() => BackupSerializer.DeserializeAndValidateJson("{}"));
+        Assert.Throws<InvalidDataException>(() => BackupSerializer.DeserializeAndValidateJson("""{ "exercises": [] }"""));
+    }
+
+    [Fact]
     public void Deserialize_DuplicateIds_Throws()
     {
         const string json = """
@@ -81,6 +88,30 @@ public class BackupSerializerTests
         }
         """;
         Assert.Throws<InvalidDataException>(() => BackupSerializer.DeserializeAndValidateJson(json));
+    }
+
+    [Fact]
+    public void Deserialize_NegativeWeightOrReps_Throws()
+    {
+        const string negativeWeightJson = """
+        {
+          "schemaVersion": 1,
+          "exercises": [ { "id": 1, "name": "A", "muscleGroup": 0 } ],
+          "sessions": [ { "id": 1, "planNameSnapshot": "FBW", "isCompleted": true } ],
+          "sets": [ { "id": 1, "sessionId": 1, "exerciseId": 1, "weightKg": -20, "reps": 5 } ]
+        }
+        """;
+        const string negativeRepsJson = """
+        {
+          "schemaVersion": 1,
+          "exercises": [ { "id": 1, "name": "A", "muscleGroup": 0 } ],
+          "sessions": [ { "id": 1, "planNameSnapshot": "FBW", "isCompleted": true } ],
+          "sets": [ { "id": 1, "sessionId": 1, "exerciseId": 1, "weightKg": 20, "reps": -1 } ]
+        }
+        """;
+
+        Assert.Throws<InvalidDataException>(() => BackupSerializer.DeserializeAndValidateJson(negativeWeightJson));
+        Assert.Throws<InvalidDataException>(() => BackupSerializer.DeserializeAndValidateJson(negativeRepsJson));
     }
 
     [Fact]

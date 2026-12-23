@@ -28,6 +28,7 @@ public interface IDatabaseService
     Task<List<WorkoutSessionEntity>> GetCompletedSessionsAsync();
     Task<WorkoutSessionEntity?> GetSessionByIdAsync(int id);
     Task<List<WorkoutSetEntity>> GetSessionSetsAsync(int sessionId);
+    Task<List<WorkoutSetEntity>> GetSetsForSessionsAsync(IReadOnlyCollection<int> sessionIds);
     Task<List<WorkoutSetEntity>> GetCompletedSetsForExerciseAsync(int exerciseId);
     Task<WorkoutSessionEntity> StartSessionAsync(WorkoutPlanEntity? plan, DateTimeOffset startedAtUtc, bool abandonExisting = false);
     Task<int> SaveSetAsync(WorkoutSetEntity set);

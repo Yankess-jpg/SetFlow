@@ -172,17 +172,17 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
   - przejrzyj wszystkie istniejące widoki (`AppShell`, `WorkoutPage`, `PlansPage`, `PlanEditorPage`, `ExercisesPage`, `ProgressPage`, `SettingsPage`, `LineChartDrawable`) i doprowadź je do pełnej zgodności z `DESIGN.md` (odcienie grafitu `#0F0F10`/`#171719`/`#212124`, ramki `1px` `#2A2A2E`, brak cieni, monospace dla liczb i timera, cienkie ikony liniowe bez emoji),
   - zweryfikuj spójność odstępów w proporcjach mobilnych (np. okno ~`420 × 860 px`) i kontrast na ciemnym ekranie,
   - jeśli w `Resources/Fonts/` dodano czcionki TTF (np. Inter / JetBrains Mono), zarejestruj je w `MauiProgram.cs`; w przeciwnym razie zostaw czyste aliasy systemowe sans/monospace,
-  - zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
+  - zastosuj zasady naturalnej polszczyzny z `AGENTS.md` (opcjonalnie skill `unslop`).
 - **Done gdy:** wszystkie ekrany z MVP wyglądają spójnie z `DESIGN.md`, a `dotnet build` przechodzi bez błędów.
 
 #### - [ ] T14 — Migracja SQLite V2 i rozszerzone modele
 - **Tryb:** pojedynczo
 - **Zakres:**
-  - rozszerz `WorkoutSetEntity` o opcjonalne `EffortValue` (`double?`, przechowuje RPE lub RIR) i `Note` (`string?`),
-  - dodaj `Note` (`string?`) do `WorkoutSessionEntity` oraz `ExerciseEntity` (notatka techniczna do ćwiczenia, jeśli jeszcze jej nie ma),
+  - rozszerz `WorkoutSetEntity` o opcjonalne `EffortValue` (`double?`), `EffortMode` (`EffortMode?`, żeby zmiana trybu w Ustawieniach nie psuła historii) i `Note` (`string?`),
+  - w `WorkoutSessionEntity` i `ExerciseEntity` **wykorzystaj istniejące pole `Notes`** (nie twórz duplikatu `Note`),
   - dodaj nową encję `BodyMeasurementEntity` (`Id`, `MeasuredAtUtc`, `WeightKg`, `WaistCm`, `ChestCm`, `BicepCm`, `ThighCm`, `HipsCm`, `Note`),
   - dodaj enum `EffortMode` (`Off`, `Rpe`, `Rir`) i DTO dla statystyk pomiarów oraz dni aktywności,
-  - wprowadź bezpieczną migrację schematu w `DatabaseService` (zachowanie istniejących danych z MVP) oraz CRUD dla `BodyMeasurementEntity`.
+  - wprowadź bezpieczną migrację schematu w `DatabaseService` (kopia `.bak` wykonywana przed DDL, zachowanie istniejących danych z MVP, aktualizacja `ExportBackupAsync`/`ReplaceAllDataAsync`/`BackupSerializer` w tym samym kroku co podbicie `SchemaVersion = 2`) oraz CRUD dla `BodyMeasurementEntity`.
 - **Done gdy:** aplikacja uruchamia się na istniejącej bazie z MVP bez utraty danych i obsługuje zapis nowych pól oraz pomiarów ciała.
 
 ---
@@ -195,7 +195,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
   - rozszerz `ISettingsService` / `SettingsService` o `EffortMode` (`Off` / `Rpe` / `Rir`) oraz `WeeklyWorkoutGoal` (domyślnie `3`),
   - dodaj wybór trybu RPE/RIR i celu tygodniowego w `SettingsPage`,
   - dodaj mały helper do walidacji/formatowania wartości (`RPE 6.0–10.0` co `0.5`, `RIR 0–5`) bez zależności od UI,
-  - zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
+  - zastosuj zasady naturalnej polszczyzny z `AGENTS.md` (opcjonalnie skill `unslop`).
 - **Done gdy:** ustawienia przeżywają restart aplikacji i poprawnie formatują etykiety RPE/RIR.
 
 #### - [ ] T16 — RPE / RIR oraz notatki na `WorkoutPage`, `ExercisesPage` i w historii
@@ -206,7 +206,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
   - rozszerz podpowiedź z poprzedniego treningu o ostatnie RPE/RIR i podgląd notatki ćwiczenia,
   - pokaż RPE/RIR i notatki w podglądzie sesji w historii na `ProgressPage`,
   - zachowaj estetykę z `DESIGN.md` (dyskretne odznaki i ikony liniowe),
-  - zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
+  - zastosuj zasady naturalnej polszczyzny z `AGENTS.md` (opcjonalnie skill `unslop`).
 - **Done gdy:** notatki i RPE/RIR zapisują się w SQLite, wracają po wznowieniu sesji i widać je przy kolejnym treningu oraz w historii.
 
 ---
@@ -222,12 +222,12 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
 - **Done gdy:** kalkulator nie zależy od UI i jest gotowy pod testy jednostkowe.
 
 #### - [ ] T18 — Widok pomiarów ciała (sekcja `Pomiary` w `Progres`)
-- **Tryb:** `Swarm V2-B` (`@bodyui`) lub pojedynczo (po `T17`)
+- **Tryb:** pojedynczo (sekwencyjnie przed `T20` — oba dotykają `ProgressPage.*`)
 - **Zakres:**
   - dodaj przełącznik segmentowy w `ProgressPage` (`Ćwiczenia` | `Aktywność` | `Pomiary`) — zachowaj 4 główne zakładki w `AppShell`,
   - zbuduj widok `Pomiary`: wybór metryki (waga, pas, klatka, biceps, udo, biodra), przełącznik zakresu (`1M`/`3M`/`6M`/`Rok`/`Wszystko`), karta KPI z ostatnim pomiarem i deltą, wykres na istniejącym `LineChartDrawable`, lista wpisów z edycją i usuwaniem (z potwierdzeniem),
   - szybki formularz dodawania wpisu z akceptacją przecinka i kropki,
-  - trzymaj styl `DESIGN.md` i zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
+  - trzymaj styl `DESIGN.md` i zastosuj zasady naturalnej polszczyzny z `AGENTS.md` (opcjonalnie skill `unslop`).
 - **Done gdy:** można dodać, edytować i usunąć pomiary oraz zobaczyć płynny wykres dla każdej metryki.
 
 ---
@@ -244,12 +244,12 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
 - **Done gdy:** kalkulator poprawnie obsługuje strefę czasową użytkownika, puste dni i granicę roku/miesiąca.
 
 #### - [ ] T20 — `ActivityHeatmapDrawable` + sekcja `Aktywność` w `Progres`
-- **Tryb:** `Swarm V2-B` (`@activityui`) lub pojedynczo (po `T19`)
+- **Tryb:** pojedynczo (po `T18` i `T19` — konflikt z `T18` na `ProgressPage.*`)
 - **Zakres:**
   - utwórz `Controls/ActivityHeatmapDrawable.cs` (`GraphicsView` / `IDrawable`) rysujący mapę aktywności zgodnie z `DESIGN.md` (stonowana skala `#171719` → `#34D399`, bez ramek siatki),
   - w sekcji `Aktywność` dodaj karty KPI (seria dni, seria tygodniowa vs cel, treningi w miesiącu), mapę aktywności oraz widok miesiąca z przełączaniem `< / >`,
   - obsłuż kliknięcie/wybór dnia z wyświetleniem krótkiego podsumowania treningów z tego dnia i przejściem do szczegółów sesji,
-  - zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
+  - zastosuj zasady naturalnej polszczyzny z `AGENTS.md` (opcjonalnie skill `unslop`).
 - **Done gdy:** po ukończeniu treningów w różnych dniach mapa i kalendarz poprawnie kolorują dni i pokazują szczegóły sesji.
 
 ---
@@ -260,17 +260,17 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
 - **Tryb:** pojedynczo
 - **Zakres:**
   - zdefiniuj `ILocalNotificationService` (`RequestPermissionAsync`, `ScheduleRestFinishedAsync(DateTimeOffset triggerAtUtc, string title, string body, bool playSound, bool vibrate)`, `CancelRestFinishedAsync`),
-  - zaimplementuj natywną obsługę na **Androidzie** (uprawnienie `POST_NOTIFICATIONS` w manifeście i zapytanie runtime dla Android 13+, kanał powiadomień o wysokim priorytecie z dźwiękiem/wibracją, planowanie i anulowanie po stałym ID),
-  - zaimplementuj natywną obsługę na **iOS** (`UNUserNotificationCenter` — zgoda, planowanie z dźwiękiem i anulowanie),
-  - dodaj prosty no-op / toastowy stub na Windowsie, żeby projekt dalej budował się bez błędów na desktopie.
+  - zaimplementuj natywną obsługę na **Androidzie** (uprawnienie `POST_NOTIFICATIONS` w manifeście i zapytanie runtime dla Android 13+, 4 stałe kanały powiadomień dla kombinacji dźwięk/wibracja z uwagi na niemutowalność `NotificationChannel` na Android 8+, `BroadcastReceiver` z `Exported = false`, `PendingIntentFlags.Immutable`, jawny fallback dla `AlarmManager` na Android 12–15+, planowanie i anulowanie po stałym ID),
+  - zaimplementuj natywną obsługę na **iOS** (`UNUserNotificationCenter` — zgoda, `WillPresentNotification`, walidacja interwału `> 0`, planowanie z dźwiękiem i anulowanie),
+  - dodaj prosty no-op w gałęzi `#else` (dla Windows i `net10.0-maccatalyst`), żeby projekt dalej budował się bez błędów na desktopie.
 - **Done gdy:** projekt kompiluje się na target Android (oraz Windows, jeśli używasz go do podglądu), a kod Android/iOS obsługuje zaplanowanie i anulowanie powiadomienia.
 
 #### - [ ] T22 — Integracja dźwięku i powiadomień z `RestTimerService` + Ustawienia
 - **Tryb:** pojedynczo (po `T21`)
 - **Zakres:**
-  - podepnij `ILocalNotificationService` do `RestTimerService`: planowanie na `targetEndTimeUtc` przy starcie/wznowieniu/zmianie czasu (`-15 s`, `+30 s`), anulowanie przy `Pomiń` / `Pauza` / zakończeniu sesji / powrocie na pierwszy plan po końcu odliczania,
+  - podepnij `ILocalNotificationService` do `RestTimerService` z serializowaną kolejką / tokenem generacji (ochrona przed wyścigiem sync → async przy szybkim `-15 s`, `+30 s`, `Pomiń`): planowanie na `targetEndTimeUtc` przy starcie/wznowieniu/zmianie czasu w stanie `Running`, anulowanie i czyszczenie przy `Pomiń` / `Pauza` / `Finish()` / zakończeniu sesji / `OnResumed()` oraz przeplanowanie po zmianie przełączników w `SettingsPage`,
   - dodaj w `SettingsService` i `SettingsPage` przełączniki: **Dźwięk po przerwie** i **Powiadomienie w tle** (oraz obsługę braku zgody na powiadomienia z czytelnym komunikatem),
-  - zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
+  - zastosuj zasady naturalnej polszczyzny z `AGENTS.md` (opcjonalnie skill `unslop`).
 - **Done gdy:** po odhaczeniu serii i zablokowaniu ekranu na telefonie Android/iOS przychodzi powiadomienie z dźwiękiem po zakończeniu przerwy, a `Pomiń` anuluje je poprawnie.
 
 ---
@@ -281,9 +281,9 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
 - **Tryb:** pojedynczo
 - **Zakres:**
   - podnieś format eksportu JSON do `schemaVersion: 2` (uwzględniając `EffortValue`, notatki ćwiczeń/serii/sesji oraz tabelę `BodyMeasurementEntity`),
-  - zachowaj bezpieczny import starszych kopii z MVP (`schemaVersion` brak lub `1`) bez błędów i duplikatów,
+  - zachowaj bezpieczny import starszych kopii z MVP (`schemaVersion` brak lub `1`) bez błędów i duplikatów — przy braku `schemaVersion` wymagaj obecności co najmniej jednej znanej sekcji danych MVP (odrzucaj `{}` oraz wersje `<= 0` i `> 2`),
   - dodaj przycisk **Eksportuj pomiary (CSV)** obok eksportu treningów w `SettingsPage`,
-  - zastosuj zasady ze skilla `noAI` do polskich etykiet i komunikatów.
+  - zastosuj zasady naturalnej polszczyzny z `AGENTS.md` (opcjonalnie skill `unslop`).
 - **Done gdy:** zarówno kopia `v1`, jak i `v2` importują się poprawnie bez duplikatów i bez utraty danych.
 
 #### - [ ] T24 — Testy jednostkowe (`xUnit`), stany puste i finalny przegląd
@@ -291,7 +291,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
 - **Zakres:**
   - dodaj testy jednostkowe `xUnit` dla: `BodyMetricsCalculator`, `ActivityCalendarCalculator` (serie dni, serie tygodniowe, przejście miesiąca/roku, puste dni), helpera RPE/RIR oraz importu JSON `v1` → `v2`,
   - sprawdź stany puste (*empty states*) nowych sekcji (`Pomiary`, `Aktywność`, brak notatki),
-  - zweryfikuj spójność `DESIGN.md` i zasad `noAI`, uruchom `dotnet build` (target Android/Windows) oraz `dotnet test`.
+  - zweryfikuj spójność `DESIGN.md` i zasad `AGENTS.md`, uruchom `dotnet build` (target Android/Windows) oraz `dotnet test`.
 - **Done gdy:** wszystkie testy i buildy przechodzą, a nowe ekrany działają czysto przy pustej bazie.
 
 

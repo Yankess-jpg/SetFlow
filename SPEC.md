@@ -71,6 +71,11 @@ Pełne kryteria odbioru i kolejność wykonania znajdują się w `TASKA.md`.
 - T05: `ProgressCalculator` (objętość, 1RM Epleya `30.0`, PR, podpowiedź `Ostatnio:`, dane wykresu) + `SettingsService` (`Preferences`).
 - T06: `RestTimerService` (`TimeProvider`, `IVibrationService`, persystencja stanu, maszyna stanów, `-15 s`, `+30 s`, pauza) + podpięcie `Window.Resumed` w `App.xaml.cs`.
 - T07: `PlansPage`, `PlanEditorPage` (kolejność góra/dół), `ExercisesPage` (soft-delete + potwierdzenia `DisplayAlertAsync`).
+- T08: `WorkoutPage` (aktywny trening, szybki start, obsługa istniejącej aktywnej sesji, podpowiedź `Ostatnio:`, serie, timer, `KeepScreenOn` z resetem).
+- T09: `LineChartDrawable` (`GraphicsView`, obsługa 0/1 punktu) + `ProgressPage` (wykresy, PR, lista i `SessionDetailPage`/modal, usuwanie z potwierdzeniem `DisplayAlertAsync`).
+- T10: `SettingsPage` + `BackupService` (atomowy import/eksport JSON z `schemaVersion`, eksport CSV pod polski Excel, fallback MIME `*/*`).
+- T11: Finalna weryfikacja DI/tras (`MauiProgram.cs`, `AppShell.xaml.cs`, `App.xaml.cs`) + testy xUnit `SetFlow.Tests` (`ProgressCalculator`, `RestTimerService`, parser `kg`, round-trip backupu JSON).
+- T12: *Empty states*, weryfikacja `Keyboard.Numeric` (przecinek/kropka) na Android/iOS, spójność stylów, smoke build `Release` dla `sqlite-net-pcl` i testy E2E.
 
 ## Rozszerzenie V2 (offline SQLite, dopieszczenie DESIGN.md)
 
@@ -102,8 +107,3 @@ Pełne kryteria odbioru i kolejność wykonania znajdują się w `TASKA.md`.
    - eksport JSON z polem `schemaVersion: 2` (wszystkie nowe tabele i pola),
    - wstecznie kompatybilny import starszego JSON (`v1`),
    - eksport pomiarów ciała do CSV obok historii treningów.
-- T08: `WorkoutPage` (aktywny trening, szybki start, obsługa istniejącej aktywnej sesji, podpowiedź `Ostatnio:`, serie, timer, `KeepScreenOn` z resetem).
-- T09: `LineChartDrawable` (`GraphicsView`, obsługa 0/1 punktu) + `ProgressPage` (wykresy, PR, lista i `SessionDetailPage`/modal, usuwanie z potwierdzeniem `DisplayAlertAsync`).
-- T10: `SettingsPage` + `BackupService` (atomowy import/eksport JSON z `schemaVersion`, eksport CSV pod polski Excel, fallback MIME `*/*`).
-- T11: Finalna weryfikacja DI/tras (`MauiProgram.cs`, `AppShell.xaml.cs`, `App.xaml.cs`) + testy xUnit `SetFlow.Tests` (`ProgressCalculator`, `RestTimerService`, parser `kg`, round-trip backupu JSON).
-- T12: *Empty states*, weryfikacja `Keyboard.Numeric` (przecinek/kropka) na Android/iOS, spójność stylów, smoke build `Release` dla `sqlite-net-pcl` i testy E2E.

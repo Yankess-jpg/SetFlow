@@ -107,3 +107,9 @@ Pełne kryteria odbioru i kolejność wykonania znajdują się w `TASKA.md`.
    - eksport JSON z polem `schemaVersion: 2` (wszystkie nowe tabele i pola),
    - wstecznie kompatybilny import starszego JSON (`v1`),
    - eksport pomiarów ciała do CSV obok historii treningów.
+
+   ## Korekta V2.1 (przejrzysty układ, własna baza ćwiczeń i język bez skrótów)
+- **Brak narzuconej bazy ćwiczeń:** usuwamy automatyczny seed ~20 ćwiczeń przy pierwszym uruchomieniu. Użytkownik buduje własną globalną bazę podczas tworzenia planów (oraz w szybkim treningu): wpisanie nazwy niedostępnej jeszcze w bazie tworzy nowy rekord `ExerciseEntity` (deduplikacja `Trim` + case-insensitive) i zapisuje go globalnie.
+- **Migracja istniejących danych:** nie usuwamy automatycznie ćwiczeń już powiązanych z istniejącymi planami lub historią sesji. W `Ustawieniach` / `ExercisesPage` można opcjonalnie usunąć nieużywane pozycje.
+- **Przebudowa czytelności UI:** każdy ekran ma wyraźny podział na podpisane sekcje, jawne etykiety pól i kolumn, mniej informacji naraz na pierwszym planie oraz jeden oczywisty następny krok (szczególnie przy pustym pierwszym uruchomieniu).
+- **Język zrozumiały dla początkujących:** w widocznym UI rezygnujemy z żargonu i skrótów siłowych na rzecz pełnych polskich nazw oraz krótkich podpowiedzi zgodnie z sekcją 7 w `DESIGN.md` (m.in. `Rekord życiowy`, `Maks na 1 powtórzenie`, `Łączny ciężar`, `Trudność serii`, `Zapas powtórzeń`, `Dni z rzędu`, `Tygodnie z celem`).

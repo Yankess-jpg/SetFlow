@@ -10,5 +10,6 @@ public partial class AppShell : Shell
 
         Routing.RegisterRoute("planeditor", typeof(PlanEditorPage));
         Routing.RegisterRoute("exercises", typeof(ExercisesPage));
+        Routing.RegisterRoute("sessiondetail", typeof(SessionDetailPage));
     }
 }

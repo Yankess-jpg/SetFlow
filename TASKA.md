@@ -102,7 +102,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
   - stosuj `x:DataType` (`SourceGen`) oraz krótkie, naturalne polskie etykiety i komunikaty.
 - **Done gdy:** użytkownik może utworzyć własny plan z nowymi ćwiczeniami, ustawić kolejność i zapisać go w SQLite.
 
-### - [ ] T08 — Aktywny trening (`WorkoutPage`)
+### - [x] T08 — Aktywny trening (`WorkoutPage`)
 - **Tryb:** sekwencyjnie lub `Swarm A` (`@workout`)
 - **Zakres:**
   - start treningu z wybranego planu albo pustego „szybkiego treningu” (z wyborem: wznów lub porzuć, gdy istnieje aktywna sesja),
@@ -115,7 +115,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
   - stosuj `x:DataType` (`SourceGen`) oraz krótkie, naturalne polskie etykiety i komunikaty.
 - **Done gdy:** pełny trening zapisuje się na żywo w SQLite i poprawnie wznawia po ponownym otwarciu apki.
 
-### - [ ] T09 — Wykresy progresu i historia (`LineChartDrawable`, `ProgressPage`)
+### - [x] T09 — Wykresy progresu i historia (`LineChartDrawable`, `ProgressPage`)
 - **Tryb:** sekwencyjnie lub `Swarm B` (`@progress`)
 - **Zakres:**
   - utwórz lekki wykres liniowy w `Controls/LineChartDrawable.cs` oparty na `GraphicsView` (`IDrawable`) — linia, etykiety min/max osi Y, skrajne daty, bezpieczna obsługa 0 i 1 punktu (bez zoomu, tooltipów i zewnętrznych bibliotek),

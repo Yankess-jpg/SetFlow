@@ -1,48 +1,142 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SetFlow.ViewModels"
              x:Class="SetFlow.Views.ProgressPage"
+             x:DataType="vm:ProgressViewModel"
              Title="Progres">
     <ScrollView>
         <VerticalStackLayout Padding="16,24,16,24" Spacing="12">
-            <VerticalStackLayout Spacing="4">
+            <!-- Nagłówek -->
+            <VerticalStackLayout Spacing="2">
                 <Label Text="Progres" Style="{StaticResource PageTitle}" />
-                <Label Text="Widok podglądowy — wykresy i historia sesji w T09." Style="{StaticResource PageSubtitle}" />
+                <Label Text="Wykresy trendu, rekordy życiowe i historia." Style="{StaticResource PageSubtitle}" />
             </VerticalStackLayout>
 
+            <!-- Wybór ćwiczenia -->
+            <Border Style="{StaticResource CardBorder}" Padding="10,6">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="ĆWICZENIE" Style="{StaticResource KpiLabel}" Margin="4,0,0,0" />
+                    <Picker ItemsSource="{Binding Exercises}"
+                            ItemDisplayBinding="{Binding Name}"
+                            SelectedItem="{Binding SelectedExercise}"
+                            Title="Wybierz ćwiczenie" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Przełącznik metryki -->
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                <Button Grid.Column="0"
+                        Text="Max kg"
+                        BackgroundColor="{Binding MaxWeightTabBg}"
+                        TextColor="{Binding MaxWeightTabText}"
+                        BorderColor="{StaticResource BorderHairline}"
+                        BorderWidth="1"
+                        FontSize="12"
+                        Padding="6,8"
+                        MinimumHeightRequest="38"
+                        Command="{Binding SelectMaxWeightCommand}" />
+                <Button Grid.Column="1"
+                        Text="Szac. 1RM"
+                        BackgroundColor="{Binding OneRmTabBg}"
+                        TextColor="{Binding OneRmTabText}"
+                        BorderColor="{StaticResource BorderHairline}"
+                        BorderWidth="1"
+                        FontSize="12"
+                        Padding="6,8"
+                        MinimumHeightRequest="38"
+                        Command="{Binding SelectOneRmCommand}" />
+                <Button Grid.Column="2"
+                        Text="Objętość"
+                        BackgroundColor="{Binding VolumeTabBg}"
+                        TextColor="{Binding VolumeTabText}"
+                        BorderColor="{StaticResource BorderHairline}"
+                        BorderWidth="1"
+                        FontSize="12"
+                        Padding="6,8"
+                        MinimumHeightRequest="38"
+                        Command="{Binding SelectVolumeCommand}" />
+            </Grid>
+
+            <!-- Karta KPI (PR) -->
             <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                 <Border Grid.Column="0" Style="{StaticResource CardBorder}">
                     <VerticalStackLayout Spacing="4">
-                        <Label Text="SZAC. 1RM" Style="{StaticResource KpiLabel}" />
-                        <Label Text="— kg" Style="{StaticResource KpiValue}" />
-                        <Label Text="brak ukończonych serii" Style="{StaticResource KpiDelta}" />
+                        <Label Text="MAX CIĘŻAR" Style="{StaticResource KpiLabel}" />
+                        <Label Text="{Binding PrMaxWeightText}" Style="{StaticResource KpiValue}" FontSize="24" />
+                        <Label Text="{Binding PrMaxWeightSubText}" Style="{StaticResource KpiDelta}" />
                     </VerticalStackLayout>
                 </Border>
                 <Border Grid.Column="1" Style="{StaticResource CardBorder}">
                     <VerticalStackLayout Spacing="4">
-                        <Label Text="OBJĘTOŚĆ" Style="{StaticResource KpiLabel}" />
-                        <Label Text="— kg" Style="{StaticResource KpiValue}" />
-                        <Label Text="ostatnia sesja" Style="{StaticResource KpiDelta}" />
+                        <Label Text="SZAC. 1RM" Style="{StaticResource KpiLabel}" />
+                        <Label Text="{Binding PrOneRmText}" Style="{StaticResource KpiValue}" FontSize="24" />
+                        <Label Text="rekord Epley" Style="{StaticResource KpiDelta}" TextColor="{StaticResource AccentEmerald}" />
                     </VerticalStackLayout>
                 </Border>
             </Grid>
 
-            <Border Style="{StaticResource CardBorder}" Padding="16">
-                <VerticalStackLayout Spacing="10">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                        <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{StaticResource AccentEmerald}" VerticalOptions="Center" />
+            <Border Style="{StaticResource CardBorder}" Padding="14,10">
+                <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                    <Label Grid.Column="0" Text="REKORD OBJĘTOŚCI SESJI" Style="{StaticResource KpiLabel}" VerticalOptions="Center" />
+                    <Label Grid.Column="1" Text="{Binding PrVolumeText}" Style="{StaticResource MonoLabel}" FontAttributes="Bold" FontSize="15" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <!-- Wykres progresu (GraphicsView) -->
+            <Border Style="{StaticResource CardBorder}" Padding="14,14,14,10">
+                <VerticalStackLayout Spacing="8">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" VerticalOptions="Center">
+                        <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding MetricAccentColor}" VerticalOptions="Center" />
                         <Label Grid.Column="1" Text="WYKRES PROGRESU" Style="{StaticResource KpiLabel}" />
-                        <Label Grid.Column="2" Text="Epley 1RM" Style="{StaticResource MonoLabel}" TextColor="{StaticResource TextMuted}" FontSize="11" />
+                        <Label Grid.Column="2" Text="{Binding MetricLabel}" Style="{StaticResource MonoLabel}" FontSize="11" TextColor="{StaticResource TextMuted}" />
                     </Grid>
-                    <VerticalStackLayout Spacing="26" Padding="0,12">
-                        <BoxView HeightRequest="1" BackgroundColor="{StaticResource GridLine}" />
-                        <BoxView HeightRequest="1" BackgroundColor="{StaticResource GridLine}" />
-                        <BoxView HeightRequest="1" BackgroundColor="{StaticResource GridLine}" />
-                        <BoxView HeightRequest="1" BackgroundColor="{StaticResource GridLine}" />
-                    </VerticalStackLayout>
-                    <Label Text="Zapisz co najmniej 2 treningi, aby zobaczyć trend." Style="{StaticResource MutedLabel}" HorizontalTextAlignment="Center" />
+                    <GraphicsView x:Name="ChartView"
+                                  HeightRequest="190"
+                                  HorizontalOptions="Fill" />
+                    <Label Text="{Binding ChartHintText}"
+                           Style="{StaticResource MutedLabel}"
+                           HorizontalTextAlignment="Center"
+                           IsVisible="{Binding ShowChartHint}" />
                 </VerticalStackLayout>
             </Border>
+
+            <!-- Historia sesji -->
+            <Label Text="HISTORIA SESJI" Style="{StaticResource SectionLabel}" Margin="2,6,0,0" />
+
+            <Border Style="{StaticResource CardBorder}" IsVisible="{Binding HasNoSessions}">
+                <Label Text="Brak ukończonych treningów. Zakończ pierwszą sesję w zakładce Trening."
+                       Style="{StaticResource MutedLabel}" />
+            </Border>
+
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding CompletedSessions}" Spacing="8">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SessionHistoryItem">
+                        <Border Style="{StaticResource CardBorder}" Padding="14,12">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnSessionTapped" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                                <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentColor}" VerticalOptions="Center" />
+                                <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                    <Label Text="{Binding Title}"
+                                           FontFamily="OpenSansSemibold"
+                                           TextColor="{StaticResource TextPrimary}" />
+                                    <Label Text="{Binding DateText}" Style="{StaticResource MonoLabel}" FontSize="11" TextColor="{StaticResource TextMuted}" />
+                                    <Label Text="{Binding SummaryText}" Style="{StaticResource MonoLabel}" FontSize="12" TextColor="{StaticResource TextSecondary}" />
+                                </VerticalStackLayout>
+                                <Button Grid.Column="2"
+                                        Text="Usuń"
+                                        Style="{StaticResource DangerButton}"
+                                        Padding="10,6"
+                                        MinimumHeightRequest="36"
+                                        FontSize="12"
+                                        Clicked="OnDeleteSessionClicked" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

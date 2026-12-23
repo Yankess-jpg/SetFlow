@@ -20,6 +20,23 @@ public partial class App : Application
             services?.GetService<IRestTimerService>()?.OnResumed();
         };
 
+        window.Stopped += (_, _) => DisableKeepScreenOn();
+
         return window;
+    }
+
+    private static void DisableKeepScreenOn()
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            try
+            {
+                DeviceDisplay.Current.KeepScreenOn = false;
+            }
+            catch
+            {
+                // Ignoruj na platformach bez wsparcia
+            }
+        });
     }
 }

@@ -25,15 +25,33 @@ public static class MauiProgram
 
         var dbPath = Path.Combine(FileSystem.AppDataDirectory, "setflow.db3");
         builder.Services.AddSingleton<IDatabaseService>(_ => new DatabaseService(dbPath));
+        builder.Services.AddSingleton<ProgressCalculator>();
         builder.Services.AddSingleton<ISettingsService, SettingsService>();
+        builder.Services.AddSingleton<IVibrationService, VibrationService>();
+        builder.Services.AddSingleton<IRestTimerStateStore, PreferencesRestTimerStateStore>();
+        builder.Services.AddSingleton<IRestTimerService>(sp =>
+        {
+            var settings = sp.GetRequiredService<ISettingsService>();
+            return new RestTimerService(
+                TimeProvider.System,
+                sp.GetRequiredService<IVibrationService>(),
+                sp.GetRequiredService<IRestTimerStateStore>(),
+                () => settings.VibrationEnabled);
+        });
 
+        builder.Services.AddTransient<WorkoutViewModel>();
         builder.Services.AddTransient<PlansViewModel>();
         builder.Services.AddTransient<PlanEditorViewModel>();
         builder.Services.AddTransient<ExercisesViewModel>();
+        builder.Services.AddTransient<ProgressViewModel>();
+        builder.Services.AddTransient<SessionDetailViewModel>();
 
+        builder.Services.AddTransient<WorkoutPage>();
         builder.Services.AddTransient<PlansPage>();
         builder.Services.AddTransient<PlanEditorPage>();
         builder.Services.AddTransient<ExercisesPage>();
+        builder.Services.AddTransient<ProgressPage>();
+        builder.Services.AddTransient<SessionDetailPage>();
 
         return builder.Build();
     }

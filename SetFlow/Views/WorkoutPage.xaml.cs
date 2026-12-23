@@ -1,9 +1,78 @@
+using SetFlow.ViewModels;
+
 namespace SetFlow.Views;
 
 public partial class WorkoutPage : ContentPage
 {
-    public WorkoutPage()
+    private readonly WorkoutViewModel _viewModel;
+    private IDispatcherTimer? _uiTimer;
+
+    public WorkoutPage(WorkoutViewModel viewModel)
     {
         InitializeComponent();
+        BindingContext = _viewModel = viewModel;
+    }
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        _viewModel.OnPageAppearing();
+        await _viewModel.LoadAsync();
+        StartUiTimer();
+    }
+
+    protected override void OnDisappearing()
+    {
+        StopUiTimer();
+        _viewModel.OnPageDisappearing();
+        base.OnDisappearing();
+    }
+
+    private void StartUiTimer()
+    {
+        if (_uiTimer is null)
+        {
+            _uiTimer = Dispatcher.CreateTimer();
+            _uiTimer.Interval = TimeSpan.FromMilliseconds(500);
+            _uiTimer.Tick += (_, _) => _viewModel.TickTimer();
+        }
+
+        if (!_uiTimer.IsRunning)
+            _uiTimer.Start();
+    }
+
+    private void StopUiTimer()
+    {
+        _uiTimer?.Stop();
+    }
+
+    private void OnStartPlanTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: StartPlanOption option })
+            _viewModel.StartFromPlanCommand.Execute(option);
+    }
+
+    private void OnToggleWarmupClicked(object? sender, EventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: WorkoutSetRowViewModel row })
+            row.ToggleWarmup();
+    }
+
+    private void OnToggleCompletedClicked(object? sender, EventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: WorkoutSetRowViewModel row })
+            row.ToggleCompleted();
+    }
+
+    private void OnRemoveSetClicked(object? sender, EventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: WorkoutSetRowViewModel row })
+            _viewModel.RemoveSetCommand.Execute(row);
+    }
+
+    private void OnAddSetClicked(object? sender, EventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: WorkoutExerciseGroupViewModel group })
+            _viewModel.AddSetCommand.Execute(group);
     }
 }

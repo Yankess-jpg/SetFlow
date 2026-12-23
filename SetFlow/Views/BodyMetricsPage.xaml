@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SetFlow.ViewModels"
+             x:Class="SetFlow.Views.BodyMetricsPage"
+             x:DataType="vm:BodyMetricsViewModel"
+             Shell.NavBarIsVisible="True"
+             Shell.TabBarIsVisible="False"
+             Title="Metryki ciała">
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView Grid.Row="0">
+            <VerticalStackLayout Padding="16,16,16,24" Spacing="20">
+                <!-- Wybór metryki i zakresu -->
+                <VerticalStackLayout Style="{StaticResource SectionStackLayout}">
+                    <Label Text="Wybrany pomiar" Style="{StaticResource SectionTitleLabel}" Margin="2,0,0,0" />
+                    <Border Style="{StaticResource SectionCardBorder}" Padding="14,10">
+                        <VerticalStackLayout Style="{StaticResource FormFieldLayout}">
+                            <Label Text="Metryka ciała" Style="{StaticResource FieldLabel}" />
+                            <Border Style="{StaticResource InputContainerBorder}">
+                                <Picker ItemsSource="{Binding BodyMetricOptions}"
+                                        ItemDisplayBinding="{Binding Label}"
+                                        SelectedItem="{Binding SelectedBodyMetricOption}"
+                                        Title="Wybierz pomiar" />
+                            </Border>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <FlexLayout Wrap="Wrap" JustifyContent="Start" AlignItems="Center">
+                        <Button Text="Miesiąc" BackgroundColor="{Binding Range1MBg}" TextColor="{Binding Range1MText}" BorderColor="{StaticResource BorderHairline}" BorderWidth="1" CornerRadius="6" FontSize="12" Padding="10,6" Margin="0,0,6,6" MinimumHeightRequest="38" Command="{Binding SelectRange1MCommand}" />
+                        <Button Text="3 miesiące" BackgroundColor="{Binding Range3MBg}" TextColor="{Binding Range3MText}" BorderColor="{StaticResource BorderHairline}" BorderWidth="1" CornerRadius="6" FontSize="12" Padding="10,6" Margin="0,0,6,6" MinimumHeightRequest="38" Command="{Binding SelectRange3MCommand}" />
+                        <Button Text="6 miesięcy" BackgroundColor="{Binding Range6MBg}" TextColor="{Binding Range6MText}" BorderColor="{StaticResource BorderHairline}" BorderWidth="1" CornerRadius="6" FontSize="12" Padding="10,6" Margin="0,0,6,6" MinimumHeightRequest="38" Command="{Binding SelectRange6MCommand}" />
+                        <Button Text="Rok" BackgroundColor="{Binding Range1YBg}" TextColor="{Binding Range1YText}" BorderColor="{StaticResource BorderHairline}" BorderWidth="1" CornerRadius="6" FontSize="12" Padding="10,6" Margin="0,0,6,6" MinimumHeightRequest="38" Command="{Binding SelectRange1YCommand}" />
+                        <Button Text="Wszystko" BackgroundColor="{Binding RangeAllBg}" TextColor="{Binding RangeAllText}" BorderColor="{StaticResource BorderHairline}" BorderWidth="1" CornerRadius="6" FontSize="12" Padding="10,6" Margin="0,0,6,6" MinimumHeightRequest="38" Command="{Binding SelectRangeAllCommand}" />
+                    </FlexLayout>
+                </VerticalStackLayout>
+
+                <!-- Kluczowe liczby -->
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <Border Grid.Column="0" Style="{StaticResource SectionCardBorder}">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="{Binding BodyLatestLabel}" Style="{StaticResource FieldLabel}" />
+                            <Label Text="{Binding BodyLatestValueText}" Style="{StaticResource KpiValue}" FontSize="22" />
+                            <Label Text="{Binding BodyDeltaPrevText}" Style="{StaticResource KpiDelta}" TextColor="{Binding BodyDeltaPrevColor}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource SectionCardBorder}">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Zmiana w okresie" Style="{StaticResource FieldLabel}" />
+                            <Label Text="{Binding BodyDeltaPeriodText}" Style="{StaticResource KpiValue}" FontSize="22" />
+                            <Label Text="W wybranym zakresie" Style="{StaticResource HintLabel}" FontSize="10" />
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+
+                <!-- Wykres -->
+                <VerticalStackLayout Style="{StaticResource SectionStackLayout}">
+                    <Label Text="Wykres zmian" Style="{StaticResource SectionTitleLabel}" Margin="2,0,0,0" />
+                    <Border Style="{StaticResource SectionCardBorder}" Padding="14,14,14,10">
+                        <VerticalStackLayout Spacing="8">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalOptions="Center">
+                                <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{StaticResource AccentBlueBrush}" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="{Binding BodyLatestLabel}" Style="{StaticResource FieldLabel}" />
+                            </Grid>
+                            <GraphicsView x:Name="BodyChartView"
+                                          HeightRequest="180"
+                                          HorizontalOptions="Fill" />
+                            <Label Text="{Binding BodyChartHintText}"
+                                   Style="{StaticResource HintLabel}"
+                                   HorizontalTextAlignment="Center"
+                                   IsVisible="{Binding ShowBodyChartHint}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+                <!-- Lista wpisów -->
+                <VerticalStackLayout Style="{StaticResource SectionStackLayout}">
+                    <Label Text="Historia pomiarów" Style="{StaticResource SectionTitleLabel}" Margin="2,0,0,0" />
+
+                    <Border Style="{StaticResource SectionCardBorder}" IsVisible="{Binding HasNoMeasurements}">
+                        <Label Text="Nie masz jeszcze pomiarów. Dodaj pierwszy wpis przyciskiem poniżej." Style="{StaticResource HintLabel}" />
+                    </Border>
+
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding MeasurementItems}" Spacing="8">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BodyMeasurementListItem">
+                                <Border Style="{StaticResource SectionCardBorder}" Padding="14,12">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4" VerticalOptions="Center">
+                                        <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                            <Label Text="{Binding DateText}" Style="{StaticResource MonoLabel}" FontSize="11" TextColor="{StaticResource TextMuted}" />
+                                            <Label Text="{Binding SummaryText}" Style="{StaticResource MonoLabel}" FontSize="12" TextColor="{StaticResource TextPrimary}" />
+                                            <Label Text="{Binding Note}" Style="{StaticResource HintLabel}" FontSize="11" IsVisible="{Binding HasNote}" />
+                                        </VerticalStackLayout>
+                                        <Border Grid.Column="1"
+                                                Style="{StaticResource IconButtonNeutral}"
+                                                SemanticProperties.Description="Edytuj pomiar"
+                                                ToolTipProperties.Text="Edytuj pomiar">
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer Tapped="OnEditMeasurementTapped" />
+                                            </Border.GestureRecognizers>
+                                            <Path Data="{StaticResource IconEditData}" Style="{StaticResource IconPath}" />
+                                        </Border>
+                                        <Border Grid.Column="2"
+                                                Style="{StaticResource IconButtonDanger}"
+                                                SemanticProperties.Description="Usuń pomiar"
+                                                ToolTipProperties.Text="Usuń pomiar">
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer Tapped="OnDeleteMeasurementTapped" />
+                                            </Border.GestureRecognizers>
+                                            <Path Data="{StaticResource IconTrashData}" Style="{StaticResource IconPathDanger}" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Stały główny przycisk na dole -->
+        <Button Grid.Row="1"
+                Margin="16,8,16,16"
+                Text="+ Dodaj pomiar"
+                Style="{StaticResource PrimaryButton}"
+                Command="{Binding StartAddMeasurementCommand}" />
+
+        <!-- Czysty arkusz/modal formularza dodawania lub edycji -->
+        <Grid Grid.Row="0" Grid.RowSpan="2"
+              BackgroundColor="#B80F0F10"
+              Padding="16"
+              IsVisible="{Binding IsMeasurementFormVisible}">
+            <Border Style="{StaticResource SectionCardBorder}"
+                    BackgroundColor="{StaticResource BgElevated}"
+                    VerticalOptions="Center">
+                <ScrollView>
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                            <Label Grid.Column="0" Text="{Binding MeasurementFormTitle}" Style="{StaticResource PageTitle}" FontSize="18" VerticalOptions="Center" />
+                            <Border Grid.Column="1"
+                                    Style="{StaticResource IconButtonNeutral}"
+                                    SemanticProperties.Description="Zamknij formularz"
+                                    ToolTipProperties.Text="Zamknij">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding CancelMeasurementFormCommand}" />
+                                </Border.GestureRecognizers>
+                                <Path Data="{StaticResource IconCloseData}" Style="{StaticResource IconPathPrimary}" />
+                            </Border>
+                        </Grid>
+
+                        <Label Text="Wystarczy uzupełnić jedno dowolne pole albo notatkę." Style="{StaticResource HintLabel}" />
+
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="10">
+                            <VerticalStackLayout Grid.Row="0" Grid.Column="0" Style="{StaticResource FormFieldLayout}">
+                                <Label Text="Waga (kg)" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource InputContainerBorder}" Padding="4,0">
+                                    <Entry Text="{Binding InputWeight}" Placeholder="np. 81,5" Style="{StaticResource NumericEntry}" BackgroundColor="Transparent" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Row="0" Grid.Column="1" Style="{StaticResource FormFieldLayout}">
+                                <Label Text="Pas (cm)" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource InputContainerBorder}" Padding="4,0">
+                                    <Entry Text="{Binding InputWaist}" Placeholder="np. 84" Style="{StaticResource NumericEntry}" BackgroundColor="Transparent" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Row="1" Grid.Column="0" Style="{StaticResource FormFieldLayout}">
+                                <Label Text="Klatka piersiowa (cm)" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource InputContainerBorder}" Padding="4,0">
+                                    <Entry Text="{Binding InputChest}" Placeholder="np. 104" Style="{StaticResource NumericEntry}" BackgroundColor="Transparent" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Row="1" Grid.Column="1" Style="{StaticResource FormFieldLayout}">
+                                <Label Text="Biceps (cm)" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource InputContainerBorder}" Padding="4,0">
+                                    <Entry Text="{Binding InputBicep}" Placeholder="np. 38,5" Style="{StaticResource NumericEntry}" BackgroundColor="Transparent" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Row="2" Grid.Column="0" Style="{StaticResource FormFieldLayout}">
+                                <Label Text="Udo (cm)" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource InputContainerBorder}" Padding="4,0">
+                                    <Entry Text="{Binding InputThigh}" Placeholder="np. 60" Style="{StaticResource NumericEntry}" BackgroundColor="Transparent" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Row="2" Grid.Column="1" Style="{StaticResource FormFieldLayout}">
+                                <Label Text="Biodra (cm)" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource InputContainerBorder}" Padding="4,0">
+                                    <Entry Text="{Binding InputHips}" Placeholder="np. 98" Style="{StaticResource NumericEntry}" BackgroundColor="Transparent" />
+                                </Border>
+                            </VerticalStackLayout>
+                        </Grid>
+
+                        <VerticalStackLayout Style="{StaticResource FormFieldLayout}">
+                            <Label Text="Notatka (opcjonalnie)" Style="{StaticResource FieldLabel}" />
+                            <Border Style="{StaticResource InputContainerBorder}">
+                                <Entry Text="{Binding InputMeasurementNote}" Placeholder="np. rano na czczo" BackgroundColor="Transparent" />
+                            </Border>
+                        </VerticalStackLayout>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <Button Grid.Column="0" Text="Anuluj" Style="{StaticResource SecondaryButton}" Command="{Binding CancelMeasurementFormCommand}" />
+                            <Button Grid.Column="1" Text="Zapisz pomiar" Style="{StaticResource PrimaryButton}" Command="{Binding SaveMeasurementCommand}" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </ScrollView>
+            </Border>
+        </Grid>
+    </Grid>
+</ContentPage>

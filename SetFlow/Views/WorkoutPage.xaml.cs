@@ -1,4 +1,3 @@
-using SetFlow.Core.Models;
 using SetFlow.ViewModels;
 
 namespace SetFlow.Views;
@@ -59,13 +58,13 @@ public partial class WorkoutPage : ContentPage
         _uiTimer?.Stop();
     }
 
-    private void OnStartPlanTapped(object? sender, TappedEventArgs e)
+    private void OnStartPlanClicked(object? sender, EventArgs e)
     {
         if (sender is BindableObject { BindingContext: StartPlanOption option })
             _viewModel.StartFromPlanCommand.Execute(option);
     }
 
-    private void OnToggleCompletedClicked(object? sender, EventArgs e)
+    private void OnToggleCompletedTapped(object? sender, TappedEventArgs e)
     {
         if (sender is BindableObject { BindingContext: WorkoutSetRowViewModel row })
             row.ToggleCompleted();
@@ -77,10 +76,39 @@ public partial class WorkoutPage : ContentPage
             row.CommitPendingInputs();
     }
 
-    private void OnSetOptionsClicked(object? sender, EventArgs e)
+    private void OnToggleSetDetailsTapped(object? sender, TappedEventArgs e)
     {
         if (sender is BindableObject { BindingContext: WorkoutSetRowViewModel row })
-            _viewModel.OpenSetOptionsCommand.Execute(row);
+            row.ToggleExpanded();
+    }
+
+    private void OnToggleWarmupTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: WorkoutSetRowViewModel row })
+            row.ToggleWarmup();
+    }
+
+    private void OnRemoveSetTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: WorkoutSetRowViewModel row })
+            _viewModel.RemoveSetCommand.Execute(row);
+    }
+
+    private void OnEffortChipTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is not BindableObject { BindingContext: SelectableEffortChip chip })
+            return;
+
+        var element = sender as Element;
+        while (element is not null)
+        {
+            if (element.BindingContext is WorkoutSetRowViewModel row)
+            {
+                row.SelectEffort(chip.Value);
+                return;
+            }
+            element = element.Parent;
+        }
     }
 
     private void OnAddSetClicked(object? sender, EventArgs e)
@@ -89,15 +117,15 @@ public partial class WorkoutPage : ContentPage
             _viewModel.AddSetCommand.Execute(group);
     }
 
-    private void OnExerciseOptionsClicked(object? sender, EventArgs e)
+    private void OnExerciseNoteTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: WorkoutExerciseGroupViewModel group })
+            _viewModel.OpenExerciseNoteModalCommand.Execute(group);
+    }
+
+    private void OnExerciseOptionsTapped(object? sender, TappedEventArgs e)
     {
         if (sender is BindableObject { BindingContext: WorkoutExerciseGroupViewModel group })
             _viewModel.OpenExerciseOptionsCommand.Execute(group);
-    }
-
-    private void OnExerciseSuggestionTapped(object? sender, TappedEventArgs e)
-    {
-        if (sender is BindableObject { BindingContext: ExerciseEntity exercise })
-            _viewModel.SelectExerciseSuggestionCommand.Execute(exercise);
     }
 }

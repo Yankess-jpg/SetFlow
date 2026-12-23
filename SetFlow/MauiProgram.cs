@@ -30,6 +30,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<ActivityCalendarCalculator>();
         builder.Services.AddSingleton<ISettingsService, SettingsService>();
         builder.Services.AddSingleton<BackupService>();
+        builder.Services.AddSingleton<ExercisePickerService>();
         builder.Services.AddSingleton<IVibrationService, VibrationService>();
         builder.Services.AddSingleton<ILocalNotificationService, LocalNotificationService>();
         builder.Services.AddSingleton<IRestTimerStateStore, PreferencesRestTimerStateStore>();
@@ -50,7 +51,12 @@ public static class MauiProgram
         builder.Services.AddTransient<PlansViewModel>();
         builder.Services.AddTransient<PlanEditorViewModel>();
         builder.Services.AddTransient<ExercisesViewModel>();
+        builder.Services.AddTransient<ExerciseEditorViewModel>();
         builder.Services.AddTransient<ProgressViewModel>();
+        builder.Services.AddTransient<ExerciseProgressViewModel>();
+        builder.Services.AddTransient<BodyMetricsViewModel>();
+        builder.Services.AddTransient<ActivityCalendarViewModel>();
+        builder.Services.AddTransient<WorkoutHistoryViewModel>();
         builder.Services.AddTransient<SessionDetailViewModel>();
         builder.Services.AddTransient<SettingsViewModel>();
 
@@ -58,7 +64,12 @@ public static class MauiProgram
         builder.Services.AddTransient<PlansPage>();
         builder.Services.AddTransient<PlanEditorPage>();
         builder.Services.AddTransient<ExercisesPage>();
+        builder.Services.AddTransient<ExerciseEditorPage>();
         builder.Services.AddTransient<ProgressPage>();
+        builder.Services.AddTransient<ExerciseProgressPage>();
+        builder.Services.AddTransient<BodyMetricsPage>();
+        builder.Services.AddTransient<ActivityCalendarPage>();
+        builder.Services.AddTransient<WorkoutHistoryPage>();
         builder.Services.AddTransient<SessionDetailPage>();
         builder.Services.AddTransient<SettingsPage>();
 

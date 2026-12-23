@@ -5,95 +5,141 @@
              x:Class="SetFlow.Views.PlansPage"
              x:DataType="vm:PlansViewModel"
              Title="Plany">
-    <Grid RowDefinitions="*,Auto">
-        <ScrollView Grid.Row="0">
-            <VerticalStackLayout Style="{StaticResource PageSectionsLayout}">
-                <!-- Nagłówek -->
-                <VerticalStackLayout Spacing="4">
+    <ScrollView>
+        <VerticalStackLayout Style="{StaticResource PageSectionsLayout}">
+            <!-- Nagłówek z głównym przyciskiem -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                <VerticalStackLayout Grid.Column="0" Spacing="2">
                     <Label Text="Plany" Style="{StaticResource PageTitle}" />
-                    <Label Text="Twórz gotowe zestawy treningowe i zarządzaj własnymi ćwiczeniami." Style="{StaticResource PageSubtitle}" />
+                    <Label Text="Gotowe zestawy i własna baza ćwiczeń." Style="{StaticResource PageSubtitle}" />
                 </VerticalStackLayout>
+                <Button Grid.Column="1"
+                        Text="+ Nowy plan"
+                        Style="{StaticResource PrimaryButton}"
+                        Padding="14,10"
+                        MinimumHeightRequest="42"
+                        FontSize="13"
+                        Command="{Binding CreatePlanCommand}" />
+            </Grid>
 
-                <!-- Sekcja 1: Twoje plany -->
-                <VerticalStackLayout Style="{StaticResource SectionStackLayout}">
-                    <Label Text="Twoje plany" Style="{StaticResource SectionTitleLabel}" Margin="2,0,0,0" />
+            <!-- Sekcja 1: Twoje plany -->
+            <VerticalStackLayout Style="{StaticResource SectionStackLayout}">
+                <Label Text="Twoje plany" Style="{StaticResource SectionTitleLabel}" Margin="2,0,0,0" />
 
-                    <Border Style="{StaticResource SectionCardBorder}" IsVisible="{Binding IsEmpty}">
-                        <VerticalStackLayout Spacing="6">
-                            <Label Text="Nie masz jeszcze planów" FontFamily="OpenSansSemibold" TextColor="{StaticResource TextPrimary}" />
-                            <Label Text="Utwórz pierwszy plan przyciskiem poniżej, na przykład Całe ciało albo Góra–Dół." Style="{StaticResource HintLabel}" />
-                        </VerticalStackLayout>
-                    </Border>
+                <Border Style="{StaticResource SectionCardBorder}" IsVisible="{Binding IsEmpty}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Nie masz jeszcze planów"
+                               FontFamily="OpenSansSemibold"
+                               FontSize="15"
+                               TextColor="{StaticResource TextPrimary}" />
+                        <Label Text="Plan pozwala ułożyć stałą kolejność ćwiczeń, liczbę serii i przerwy. Ćwiczenia dodajesz w środku — zapisują się automatycznie w Twojej bazie."
+                               Style="{StaticResource HintLabel}" />
+                        <Button Text="Utwórz pierwszy plan"
+                                Style="{StaticResource PrimaryButton}"
+                                Command="{Binding CreatePlanCommand}" />
+                    </VerticalStackLayout>
+                </Border>
 
-                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Plans}" Spacing="10">
-                        <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="vm:PlanListItem">
-                                <Border Style="{StaticResource SectionCardBorder}">
-                                    <Border.GestureRecognizers>
-                                        <TapGestureRecognizer Tapped="OnPlanTapped" />
-                                    </Border.GestureRecognizers>
-                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Plans}" Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PlanListItem">
+                            <Border Style="{StaticResource SectionCardBorder}" Padding="14">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnPlanTapped" />
+                                </Border.GestureRecognizers>
+                                <VerticalStackLayout Spacing="12">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="4" VerticalOptions="Center">
                                         <Ellipse Grid.Column="0"
-                                                 WidthRequest="6"
-                                                 HeightRequest="6"
+                                                 WidthRequest="7"
+                                                 HeightRequest="7"
                                                  Fill="{Binding AccentBrush}"
-                                                 VerticalOptions="Center" />
+                                                 VerticalOptions="Center"
+                                                 Margin="0,0,6,0" />
                                         <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                                             <Label Text="{Binding Name}"
                                                    FontFamily="OpenSansSemibold"
                                                    FontSize="15"
-                                                   TextColor="{StaticResource TextPrimary}" />
+                                                   TextColor="{StaticResource TextPrimary}"
+                                                   LineBreakMode="TailTruncation" />
                                             <Label Text="{Binding SummaryText}"
                                                    Style="{StaticResource MonoLabel}"
                                                    FontSize="12"
                                                    TextColor="{StaticResource TextSecondary}" />
-                                            <Label Text="{Binding Notes}"
+                                            <Label Text="{Binding LastPerformedText}"
                                                    Style="{StaticResource HintLabel}"
-                                                   IsVisible="{Binding HasNotes}"
-                                                   LineBreakMode="TailTruncation" />
+                                                   FontSize="11"
+                                                   IsVisible="{Binding HasLastPerformed}" />
                                         </VerticalStackLayout>
-                                        <Button Grid.Column="2"
-                                                Text="Usuń"
-                                                Style="{StaticResource DangerButton}"
-                                                Padding="10,6"
-                                                MinimumHeightRequest="40"
-                                                FontSize="12"
-                                                Clicked="OnDeletePlanClicked" />
+                                        <Border Grid.Column="2"
+                                                Style="{StaticResource IconButtonNeutral}"
+                                                SemanticProperties.Description="Edytuj plan"
+                                                ToolTipProperties.Text="Edytuj plan">
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer Tapped="OnEditPlanTapped" />
+                                            </Border.GestureRecognizers>
+                                            <Path Data="{StaticResource IconEditData}" Style="{StaticResource IconPath}" />
+                                        </Border>
+                                        <Border Grid.Column="3"
+                                                Style="{StaticResource IconButtonDanger}"
+                                                SemanticProperties.Description="Usuń plan"
+                                                ToolTipProperties.Text="Usuń plan">
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer Tapped="OnDeletePlanTapped" />
+                                            </Border.GestureRecognizers>
+                                            <Path Data="{StaticResource IconTrashData}" Style="{StaticResource IconPathDanger}" />
+                                        </Border>
                                     </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </BindableLayout.ItemTemplate>
-                    </VerticalStackLayout>
-                </VerticalStackLayout>
 
-                <!-- Sekcja 2: Twoje ćwiczenia -->
-                <VerticalStackLayout Style="{StaticResource SectionStackLayout}">
-                    <Label Text="Twoje ćwiczenia" Style="{StaticResource SectionTitleLabel}" Margin="2,0,0,0" />
-                    <Border Style="{StaticResource SectionCardBorder}">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
-                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
-                                <Label Text="{Binding ExercisesCountText}"
-                                       FontFamily="OpenSansSemibold"
-                                       FontSize="14"
-                                       TextColor="{StaticResource TextPrimary}" />
-                                <Label Text="Ćwiczenia dodawane w planach zapisują się tutaj automatycznie."
-                                       Style="{StaticResource HintLabel}" />
-                            </VerticalStackLayout>
-                            <Button Grid.Column="1"
-                                    Text="Zarządzaj"
-                                    Style="{StaticResource SecondaryButton}"
-                                    Command="{Binding OpenExercisesCommand}" />
-                        </Grid>
-                    </Border>
+                                    <Button Text="Rozpocznij"
+                                            Style="{StaticResource SecondaryButton}"
+                                            MinimumHeightRequest="42"
+                                            Clicked="OnStartPlanClicked" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
             </VerticalStackLayout>
-        </ScrollView>
 
-        <!-- Główna akcja -->
-        <Button Grid.Row="1"
-                Margin="16,8,16,16"
-                Text="Nowy plan"
-                Style="{StaticResource PrimaryButton}"
-                Command="{Binding CreatePlanCommand}" />
-    </Grid>
+            <!-- Sekcja 2: Twoje ćwiczenia -->
+            <VerticalStackLayout Style="{StaticResource SectionStackLayout}">
+                <Label Text="Twoje ćwiczenia" Style="{StaticResource SectionTitleLabel}" Margin="2,0,0,0" />
+                <Border Style="{StaticResource SectionCardBorder}" Padding="14">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding OpenExercisesCommand}" />
+                    </Border.GestureRecognizers>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" VerticalOptions="Center">
+                        <Border Grid.Column="0"
+                                BackgroundColor="{StaticResource BgElevated}"
+                                Stroke="{StaticResource BorderHairlineBrush}"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 8"
+                                WidthRequest="42"
+                                HeightRequest="42"
+                                Padding="0"
+                                VerticalOptions="Center">
+                            <Path Data="{StaticResource IconDumbbellData}"
+                                  Style="{StaticResource IconPath}"
+                                  Stroke="{StaticResource AccentEmeraldBrush}" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                            <Label Text="{Binding ExercisesCountText}"
+                                   FontFamily="OpenSansSemibold"
+                                   FontSize="14"
+                                   TextColor="{StaticResource TextPrimary}" />
+                            <Label Text="{Binding ExercisesBreakdownText}"
+                                   Style="{StaticResource HintLabel}"
+                                   LineBreakMode="TailTruncation" />
+                        </VerticalStackLayout>
+                        <Path Grid.Column="2"
+                              Data="{StaticResource IconChevronRightData}"
+                              Style="{StaticResource IconPath}"
+                              WidthRequest="18"
+                              HeightRequest="18"
+                              SemanticProperties.Description="Otwórz bazę ćwiczeń" />
+                    </Grid>
+                </Border>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

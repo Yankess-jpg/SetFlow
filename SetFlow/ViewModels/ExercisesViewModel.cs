@@ -61,14 +61,13 @@ public partial class ExercisesViewModel : ObservableObject
     private readonly IDatabaseService _database;
     private List<ExerciseListItem> _allExercises = [];
     private MuscleGroup? _selectedFilterGroup;
-    private int _editingExerciseId;
-    private string? _editingSeedKey;
     private bool _isBusy;
 
     public ObservableCollection<ExerciseFilterChip> FilterChips { get; } = [];
     public ObservableCollection<ExerciseGroupSection> GroupedExercises { get; } = [];
     public ObservableCollection<ExerciseListItem> Exercises { get; } = [];
-    public IReadOnlyList<MuscleGroupOption> MuscleGroupOptions => MuscleGroupUiHelper.AllOptions;
+
+    [ObservableProperty] private string _searchQuery = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsGroupedMode))]
@@ -86,35 +85,16 @@ public partial class ExercisesViewModel : ObservableObject
     [ObservableProperty] private Color _sortAlphabeticalBg = Colors.Transparent;
     [ObservableProperty] private Color _sortAlphabeticalText = Color.FromArgb("#9A9AA2");
 
-    [ObservableProperty]
-    private bool _isEmpty;
-
-    [ObservableProperty]
-    private bool _isFilterEmpty;
-
-    [ObservableProperty]
-    private string _emptyFilterMessage = string.Empty;
-
-    [ObservableProperty]
-    private bool _isFormVisible;
-
-    [ObservableProperty]
-    private string _formTitle = "Nowe ćwiczenie";
-
-    [ObservableProperty]
-    private string _nameInput = string.Empty;
-
-    [ObservableProperty]
-    private string _notesInput = string.Empty;
-
-    [ObservableProperty]
-    private MuscleGroupOption? _selectedMuscleGroup;
+    [ObservableProperty] private bool _isEmpty;
+    [ObservableProperty] private bool _isFilterEmpty;
+    [ObservableProperty] private string _emptyFilterMessage = string.Empty;
 
     public ExercisesViewModel(IDatabaseService database)
     {
         _database = database;
-        _selectedMuscleGroup = MuscleGroupOptions[0];
     }
+
+    partial void OnSearchQueryChanged(string value) => ApplyFilterAndSort();
 
     partial void OnSortModeChanged(ExerciseSortMode value)
     {
@@ -158,29 +138,32 @@ public partial class ExercisesViewModel : ObservableObject
 
         FilterChips.Clear();
         FilterChips.Add(new ExerciseFilterChip(
-            Group: null,
-            Label: "Wszystkie",
-            Count: _allExercises.Count,
-            AccentColor: Color.FromArgb("#F2F2F3"),
-            IsSelected: !_selectedFilterGroup.HasValue));
+            null,
+            "Wszystkie",
+            _allExercises.Count,
+            Color.FromArgb("#F2F2F3"),
+            !_selectedFilterGroup.HasValue));
 
-        foreach (var option in MuscleGroupOptions)
+        foreach (var option in MuscleGroupUiHelper.AllOptions)
         {
             var count = counts.TryGetValue(option.Value, out var c) ? c : 0;
             FilterChips.Add(new ExerciseFilterChip(
-                Group: option.Value,
-                Label: option.Label,
-                Count: count,
-                AccentColor: option.AccentColor,
-                IsSelected: _selectedFilterGroup == option.Value));
+                option.Value,
+                option.Label,
+                count,
+                option.AccentColor,
+                _selectedFilterGroup == option.Value));
         }
     }
 
     private void ApplyFilterAndSort()
     {
-        var filtered = (_selectedFilterGroup.HasValue
-                ? _allExercises.Where(e => e.MuscleGroup == _selectedFilterGroup.Value)
-                : _allExercises)
+        var query = SearchQuery.Trim();
+        var filtered = _allExercises
+            .Where(e => !_selectedFilterGroup.HasValue || e.MuscleGroup == _selectedFilterGroup.Value)
+            .Where(e => string.IsNullOrEmpty(query)
+                        || e.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
+                        || (e.Notes?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false))
             .OrderBy(e => e.Name, PolishComparer)
             .ToList();
 
@@ -189,7 +172,7 @@ public partial class ExercisesViewModel : ObservableObject
             Exercises.Add(item);
 
         GroupedExercises.Clear();
-        foreach (var option in MuscleGroupOptions)
+        foreach (var option in MuscleGroupUiHelper.AllOptions)
         {
             var groupItems = filtered.Where(e => e.MuscleGroup == option.Value).ToList();
             if (groupItems.Count == 0)
@@ -205,9 +188,11 @@ public partial class ExercisesViewModel : ObservableObject
 
         IsEmpty = _allExercises.Count == 0;
         IsFilterEmpty = !IsEmpty && filtered.Count == 0;
-        EmptyFilterMessage = _selectedFilterGroup.HasValue
-            ? $"Brak ćwiczeń w kategorii „{MuscleGroupLabels.GetPolishName(_selectedFilterGroup.Value)}”."
-            : string.Empty;
+        EmptyFilterMessage = !string.IsNullOrEmpty(query)
+            ? $"Nie znaleziono ćwiczeń dla „{query}”."
+            : _selectedFilterGroup.HasValue
+                ? $"Brak ćwiczeń w kategorii „{MuscleGroupLabels.GetPolishName(_selectedFilterGroup.Value)}”."
+                : string.Empty;
 
         OnPropertyChanged(nameof(ShowGroupedList));
         OnPropertyChanged(nameof(ShowAlphabeticalList));
@@ -228,6 +213,7 @@ public partial class ExercisesViewModel : ObservableObject
     private void ShowAllCategories()
     {
         _selectedFilterGroup = null;
+        SearchQuery = string.Empty;
         RebuildFilterChips();
         ApplyFilterAndSort();
     }
@@ -239,75 +225,31 @@ public partial class ExercisesViewModel : ObservableObject
     private void SelectSortAlphabetical() => SortMode = ExerciseSortMode.Alphabetical;
 
     [RelayCommand]
-    private void StartAdd()
+    private Task StartAddAsync()
     {
-        _editingExerciseId = 0;
-        _editingSeedKey = null;
-        FormTitle = "Nowe ćwiczenie";
-        NameInput = string.Empty;
-        NotesInput = string.Empty;
-        SelectedMuscleGroup = _selectedFilterGroup.HasValue
-            ? MuscleGroupUiHelper.GetOption(_selectedFilterGroup.Value)
-            : MuscleGroupOptions[0];
-        IsFormVisible = true;
+        if (Shell.Current is null)
+            return Task.CompletedTask;
+
+        var route = _selectedFilterGroup.HasValue
+            ? $"exerciseeditor?muscleGroup={(int)_selectedFilterGroup.Value}"
+            : "exerciseeditor";
+
+        return Shell.Current.GoToAsync(route);
     }
 
     [RelayCommand]
-    private void StartEdit(ExerciseListItem? item)
-    {
-        if (item is null)
-            return;
-
-        _editingExerciseId = item.Id;
-        _editingSeedKey = item.SeedKey;
-        FormTitle = "Edytuj ćwiczenie";
-        NameInput = item.Name;
-        NotesInput = item.Notes ?? string.Empty;
-        SelectedMuscleGroup = MuscleGroupUiHelper.GetOption(item.MuscleGroup);
-        IsFormVisible = true;
-    }
+    private Task StartEditAsync(ExerciseListItem? item) =>
+        item is null || Shell.Current is null
+            ? Task.CompletedTask
+            : Shell.Current.GoToAsync($"exerciseeditor?exerciseId={item.Id}");
 
     [RelayCommand]
-    private void CancelForm()
+    private async Task ShowNoteAsync(ExerciseListItem? item)
     {
-        IsFormVisible = false;
-    }
-
-    [RelayCommand]
-    private async Task SaveExerciseAsync()
-    {
-        if (_isBusy)
+        if (item is null || !item.HasNotes || Shell.Current is null)
             return;
 
-        var trimmedName = NameInput.Trim();
-        if (string.IsNullOrEmpty(trimmedName))
-        {
-            if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Brak nazwy", "Podaj nazwę ćwiczenia.", "OK");
-            return;
-        }
-
-        _isBusy = true;
-        try
-        {
-            var entity = new ExerciseEntity
-            {
-                Id = _editingExerciseId,
-                Name = trimmedName,
-                MuscleGroup = SelectedMuscleGroup?.Value ?? MuscleGroup.Chest,
-                Notes = string.IsNullOrWhiteSpace(NotesInput) ? null : NotesInput.Trim(),
-                SeedKey = _editingSeedKey,
-                IsArchived = false
-            };
-
-            await _database.SaveExerciseAsync(entity);
-            IsFormVisible = false;
-            await LoadAsync();
-        }
-        finally
-        {
-            _isBusy = false;
-        }
+        await Shell.Current.DisplayAlertAsync($"Notatka · {item.Name}", item.Notes!, "Zamknij");
     }
 
     [RelayCommand]

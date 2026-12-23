@@ -16,20 +16,22 @@ public partial class PlanExerciseRowViewModel : ObservableObject
     public Color AccentColor { get; }
     public Brush AccentBrush { get; }
 
-    [ObservableProperty]
-    private int _defaultSets;
-
-    [ObservableProperty]
-    private int _restSeconds;
-
-    [ObservableProperty]
-    private bool _canMoveUp;
-
-    [ObservableProperty]
-    private bool _canMoveDown;
+    [ObservableProperty] private int _defaultSets;
+    [ObservableProperty] private int _restSeconds;
+    [ObservableProperty] private bool _canMoveUp;
+    [ObservableProperty] private bool _canMoveDown;
 
     public string SetsText => $"{DefaultSets}";
     public string RestText => $"{RestSeconds} sek.";
+
+    public Color Rest60Bg => RestSeconds == 60 ? Color.FromArgb("#212124") : Color.FromArgb("#171719");
+    public Brush Rest60Border => new SolidColorBrush(RestSeconds == 60 ? Color.FromArgb("#F2F2F3") : Color.FromArgb("#2A2A2E"));
+    public Color Rest90Bg => RestSeconds == 90 ? Color.FromArgb("#212124") : Color.FromArgb("#171719");
+    public Brush Rest90Border => new SolidColorBrush(RestSeconds == 90 ? Color.FromArgb("#F2F2F3") : Color.FromArgb("#2A2A2E"));
+    public Color Rest120Bg => RestSeconds == 120 ? Color.FromArgb("#212124") : Color.FromArgb("#171719");
+    public Brush Rest120Border => new SolidColorBrush(RestSeconds == 120 ? Color.FromArgb("#F2F2F3") : Color.FromArgb("#2A2A2E"));
+    public Color Rest180Bg => RestSeconds == 180 ? Color.FromArgb("#212124") : Color.FromArgb("#171719");
+    public Brush Rest180Border => new SolidColorBrush(RestSeconds == 180 ? Color.FromArgb("#F2F2F3") : Color.FromArgb("#2A2A2E"));
 
     public PlanExerciseRowViewModel(
         int exerciseId,
@@ -48,67 +50,47 @@ public partial class PlanExerciseRowViewModel : ObservableObject
     }
 
     partial void OnDefaultSetsChanged(int value) => OnPropertyChanged(nameof(SetsText));
-    partial void OnRestSecondsChanged(int value) => OnPropertyChanged(nameof(RestText));
+
+    partial void OnRestSecondsChanged(int value)
+    {
+        OnPropertyChanged(nameof(RestText));
+        OnPropertyChanged(nameof(Rest60Bg));
+        OnPropertyChanged(nameof(Rest60Border));
+        OnPropertyChanged(nameof(Rest90Bg));
+        OnPropertyChanged(nameof(Rest90Border));
+        OnPropertyChanged(nameof(Rest120Bg));
+        OnPropertyChanged(nameof(Rest120Border));
+        OnPropertyChanged(nameof(Rest180Bg));
+        OnPropertyChanged(nameof(Rest180Border));
+    }
 }
 
 public partial class PlanEditorViewModel : ObservableObject, IQueryAttributable
 {
     private readonly IDatabaseService _database;
     private readonly ISettingsService _settings;
+    private readonly ExercisePickerService _picker;
 
     private int _planId;
     private DateTimeOffset _createdAtUtc;
     private bool _loaded;
     private bool _isBusy;
 
-    [ObservableProperty]
-    private string _pageTitle = "Nowy plan";
+    [ObservableProperty] private string _pageTitle = "Nowy plan";
+    [ObservableProperty] private string _planName = string.Empty;
+    [ObservableProperty] private string _planNotes = string.Empty;
+    [ObservableProperty] private bool _hasNoSelectedExercises = true;
 
-    [ObservableProperty]
-    private string _planName = string.Empty;
-
-    [ObservableProperty]
-    private string _planNotes = string.Empty;
-
-    [ObservableProperty]
-    private string _exerciseNameInput = string.Empty;
-
-    [ObservableProperty]
-    private MuscleGroupOption? _selectedNewExerciseMuscleGroup;
-
-    [ObservableProperty]
-    private bool _hasExerciseSuggestions;
-
-    [ObservableProperty]
-    private bool _hasNoSelectedExercises = true;
-
-    private List<ExerciseEntity> _allActiveExercises = [];
-    public ObservableCollection<ExerciseEntity> ExerciseSuggestions { get; } = [];
-    public IReadOnlyList<MuscleGroupOption> MuscleGroupOptions => MuscleGroupUiHelper.AllOptions;
     public ObservableCollection<PlanExerciseRowViewModel> SelectedExercises { get; } = [];
 
-    public PlanEditorViewModel(IDatabaseService database, ISettingsService settings)
+    public PlanEditorViewModel(
+        IDatabaseService database,
+        ISettingsService settings,
+        ExercisePickerService picker)
     {
         _database = database;
         _settings = settings;
-        _selectedNewExerciseMuscleGroup = MuscleGroupOptions[0];
-    }
-
-    partial void OnExerciseNameInputChanged(string value) => RefreshExerciseSuggestions();
-
-    private void RefreshExerciseSuggestions()
-    {
-        ExerciseSuggestions.Clear();
-        var query = ExerciseNameInput.Trim();
-
-        IEnumerable<ExerciseEntity> matches = string.IsNullOrEmpty(query)
-            ? _allActiveExercises
-            : _allActiveExercises.Where(e => e.Name.Contains(query, StringComparison.OrdinalIgnoreCase));
-
-        foreach (var ex in matches.Take(6))
-            ExerciseSuggestions.Add(ex);
-
-        HasExerciseSuggestions = ExerciseSuggestions.Count > 0;
+        _picker = picker;
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
@@ -130,9 +112,6 @@ public partial class PlanEditorViewModel : ObservableObject, IQueryAttributable
     [RelayCommand]
     public async Task LoadAsync()
     {
-        _allActiveExercises = await _database.GetExercisesAsync(includeArchived: false);
-        RefreshExerciseSuggestions();
-
         if (_loaded)
             return;
 
@@ -171,40 +150,17 @@ public partial class PlanEditorViewModel : ObservableObject, IQueryAttributable
     }
 
     [RelayCommand]
-    private void SelectExerciseSuggestion(ExerciseEntity? exercise)
-    {
-        if (exercise is null)
-            return;
-
-        ExerciseNameInput = exercise.Name;
-        SelectedNewExerciseMuscleGroup = MuscleGroupUiHelper.GetOption(exercise.MuscleGroup);
-    }
-
-    [RelayCommand]
-    private async Task AddExerciseAsync()
+    private async Task OpenExercisePickerAsync()
     {
         if (_isBusy)
             return;
 
-        var trimmedName = ExerciseNameInput.Trim();
-        if (string.IsNullOrEmpty(trimmedName))
-        {
-            if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Brak nazwy", "Wpisz nazwę ćwiczenia lub wybierz podpowiedź.", "OK");
-            return;
-        }
-
         _isBusy = true;
         try
         {
-            var group = SelectedNewExerciseMuscleGroup?.Value ?? MuscleGroup.Chest;
-            var exercise = await _database.GetOrCreateExerciseAsync(trimmedName, group);
-
-            if (_allActiveExercises.All(e => e.Id != exercise.Id))
-            {
-                _allActiveExercises.Add(exercise);
-                _allActiveExercises = _allActiveExercises.OrderBy(e => e.Name).ToList();
-            }
+            var exercise = await _picker.PickAsync();
+            if (exercise is null)
+                return;
 
             if (SelectedExercises.Any(x => x.ExerciseId == exercise.Id))
             {
@@ -220,8 +176,6 @@ public partial class PlanEditorViewModel : ObservableObject, IQueryAttributable
                 defaultSets: 3,
                 restSeconds: _settings.DefaultRestSeconds));
 
-            ExerciseNameInput = string.Empty;
-            RefreshExerciseSuggestions();
             UpdateOrderFlags();
         }
         finally
@@ -295,10 +249,6 @@ public partial class PlanEditorViewModel : ObservableObject, IQueryAttributable
         if (row is not null)
             row.RestSeconds = Math.Max(0, row.RestSeconds - 15);
     }
-
-    [RelayCommand]
-    private Task OpenExercisesAsync() =>
-        Shell.Current is null ? Task.CompletedTask : Shell.Current.GoToAsync("exercises");
 
     [RelayCommand]
     private async Task SaveAsync()

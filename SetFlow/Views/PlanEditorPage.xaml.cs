@@ -1,4 +1,3 @@
-using SetFlow.Core.Models;
 using SetFlow.ViewModels;
 
 namespace SetFlow.Views;
@@ -26,19 +25,19 @@ public partial class PlanEditorPage : ContentPage
         }
     }
 
-    private void OnMoveUpClicked(object? sender, EventArgs e)
+    private void OnMoveUpTapped(object? sender, TappedEventArgs e)
     {
         if (sender is BindableObject { BindingContext: PlanExerciseRowViewModel row })
             _viewModel.MoveUpCommand.Execute(row);
     }
 
-    private void OnMoveDownClicked(object? sender, EventArgs e)
+    private void OnMoveDownTapped(object? sender, TappedEventArgs e)
     {
         if (sender is BindableObject { BindingContext: PlanExerciseRowViewModel row })
             _viewModel.MoveDownCommand.Execute(row);
     }
 
-    private void OnRemoveClicked(object? sender, EventArgs e)
+    private void OnRemoveTapped(object? sender, TappedEventArgs e)
     {
         if (sender is BindableObject { BindingContext: PlanExerciseRowViewModel row })
             _viewModel.RemoveExerciseCommand.Execute(row);
@@ -68,9 +67,14 @@ public partial class PlanEditorPage : ContentPage
             _viewModel.IncreaseRestCommand.Execute(row);
     }
 
-    private void OnExerciseSuggestionTapped(object? sender, TappedEventArgs e)
+    private void OnRest60Tapped(object? sender, TappedEventArgs e) => SetRest(sender, 60);
+    private void OnRest90Tapped(object? sender, TappedEventArgs e) => SetRest(sender, 90);
+    private void OnRest120Tapped(object? sender, TappedEventArgs e) => SetRest(sender, 120);
+    private void OnRest180Tapped(object? sender, TappedEventArgs e) => SetRest(sender, 180);
+
+    private void SetRest(object? sender, int seconds)
     {
-        if (sender is BindableObject { BindingContext: ExerciseEntity exercise })
-            _viewModel.SelectExerciseSuggestionCommand.Execute(exercise);
+        if (sender is BindableObject { BindingContext: PlanExerciseRowViewModel row })
+            row.RestSeconds = seconds;
     }
 }

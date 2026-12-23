@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SetFlow.ViewModels"
+             x:Class="SetFlow.Views.ExercisePickerPage"
+             x:DataType="vm:ExercisePickerViewModel"
+             BackgroundColor="{StaticResource BgCanvas}">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="16,20,16,16" RowSpacing="14">
+        <!-- Nagłówek modalu -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" VerticalOptions="Center">
+            <VerticalStackLayout Grid.Column="0" Spacing="2">
+                <Label Text="Wybierz ćwiczenie" Style="{StaticResource PageTitle}" FontSize="20" />
+                <Label Text="Wybierz z bazy albo dodaj własne — zapisze się dla wszystkich planów i treningów." Style="{StaticResource HintLabel}" />
+            </VerticalStackLayout>
+            <Border Grid.Column="1"
+                    Style="{StaticResource IconButtonNeutral}"
+                    SemanticProperties.Description="Zamknij wybór ćwiczenia"
+                    ToolTipProperties.Text="Zamknij">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding CancelCommand}" />
+                </Border.GestureRecognizers>
+                <Path Data="{StaticResource IconCloseData}" Style="{StaticResource IconPathPrimary}" />
+            </Border>
+        </Grid>
+
+        <!-- Wyszukiwanie i chipy partii -->
+        <VerticalStackLayout Grid.Row="1" Spacing="10">
+            <Border Style="{StaticResource InputContainerBorder}" Padding="10,0">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalOptions="Center">
+                    <Path Grid.Column="0"
+                          Data="{StaticResource IconSearchData}"
+                          Style="{StaticResource IconPath}"
+                          WidthRequest="16"
+                          HeightRequest="16" />
+                    <Entry Grid.Column="1"
+                           Text="{Binding SearchQuery}"
+                           Placeholder="Szukaj lub wpisz nazwę nowego ćwiczenia"
+                           BackgroundColor="Transparent"
+                           ClearButtonVisibility="WhileEditing" />
+                </Grid>
+            </Border>
+
+            <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                <HorizontalStackLayout BindableLayout.ItemsSource="{Binding FilterChips}" Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ExerciseFilterChip">
+                            <Border BackgroundColor="{Binding BackgroundColor}"
+                                    Stroke="{Binding BorderBrush}"
+                                    StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 6"
+                                    Padding="12,8"
+                                    MinimumHeightRequest="38">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnFilterChipTapped" />
+                                </Border.GestureRecognizers>
+                                <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
+                                    <Ellipse WidthRequest="6"
+                                             HeightRequest="6"
+                                             Fill="{Binding AccentBrush}"
+                                             VerticalOptions="Center"
+                                             IsVisible="{Binding ShowDot}" />
+                                    <Label Text="{Binding DisplayText}"
+                                           TextColor="{Binding TextColor}"
+                                           FontFamily="OpenSansSemibold"
+                                           FontSize="12"
+                                           VerticalOptions="Center" />
+                                </HorizontalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </HorizontalStackLayout>
+            </ScrollView>
+        </VerticalStackLayout>
+
+        <!-- Wyniki i dodawanie własnego ćwiczenia -->
+        <ScrollView Grid.Row="2">
+            <VerticalStackLayout Spacing="12">
+
+                <!-- Formularz „Wpisz własne ćwiczenie” -->
+                <Border Style="{StaticResource SectionCardBorder}"
+                        BackgroundColor="{StaticResource BgElevated}"
+                        Stroke="{StaticResource AccentEmeraldBrush}"
+                        IsVisible="{Binding IsCustomFormOpen}">
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                <Label Text="Nowe ćwiczenie"
+                                       FontFamily="OpenSansSemibold"
+                                       FontSize="15"
+                                       TextColor="{StaticResource TextPrimary}" />
+                                <Label Text="Zapisze się również w Twojej bazie ćwiczeń."
+                                       Style="{StaticResource HintLabel}" />
+                            </VerticalStackLayout>
+                            <Border Grid.Column="1"
+                                    Style="{StaticResource IconButtonNeutral}"
+                                    SemanticProperties.Description="Zamknij formularz nowego ćwiczenia"
+                                    ToolTipProperties.Text="Anuluj">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding CloseCustomFormCommand}" />
+                                </Border.GestureRecognizers>
+                                <Path Data="{StaticResource IconCloseData}" Style="{StaticResource IconPath}" />
+                            </Border>
+                        </Grid>
+
+                        <VerticalStackLayout Style="{StaticResource FormFieldLayout}">
+                            <Label Text="Nazwa ćwiczenia" Style="{StaticResource FieldLabel}" />
+                            <Border Style="{StaticResource InputContainerBorder}"
+                                    BackgroundColor="{StaticResource BgSurface}">
+                                <Entry x:Name="CustomNameEntry"
+                                       Text="{Binding CustomNameInput}"
+                                       Placeholder="np. Wyciskanie hantli na skosie"
+                                       BackgroundColor="Transparent"
+                                       ReturnType="Done" />
+                            </Border>
+                            <Label Text="{Binding CustomValidationError}"
+                                   FontSize="12"
+                                   TextColor="{StaticResource AccentCoral}"
+                                   IsVisible="{Binding HasCustomValidationError}" />
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="Partia ciała" Style="{StaticResource FieldLabel}" />
+                            <FlexLayout BindableLayout.ItemsSource="{Binding NewExerciseMuscleChips}"
+                                        Wrap="Wrap"
+                                        JustifyContent="Start">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SelectableMuscleChip">
+                                        <Border BackgroundColor="{Binding BackgroundColor}"
+                                                Stroke="{Binding BorderBrush}"
+                                                StrokeThickness="1"
+                                                StrokeShape="RoundRectangle 6"
+                                                Padding="10,7"
+                                                Margin="0,0,6,6">
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer Tapped="OnNewMuscleChipTapped" />
+                                            </Border.GestureRecognizers>
+                                            <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
+                                                <Ellipse WidthRequest="6" HeightRequest="6" Fill="{Binding AccentBrush}" VerticalOptions="Center" />
+                                                <Label Text="{Binding Label}" TextColor="{Binding TextColor}" FontSize="12" />
+                                            </HorizontalStackLayout>
+                                        </Border>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </FlexLayout>
+                        </VerticalStackLayout>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <Button Grid.Column="0"
+                                    Text="Anuluj"
+                                    Style="{StaticResource SecondaryButton}"
+                                    BackgroundColor="{StaticResource BgSurface}"
+                                    Command="{Binding CloseCustomFormCommand}" />
+                            <Button Grid.Column="1"
+                                    Text="Zapisz i dodaj"
+                                    Style="{StaticResource PrimaryButton}"
+                                    Command="{Binding CreateFromCustomFormCommand}" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Szybka karta dodania, gdy wpisana nazwa w wyszukiwarce nie istnieje w bazie -->
+                <Border Style="{StaticResource SectionCardBorder}"
+                        BackgroundColor="{StaticResource BgElevated}"
+                        IsVisible="{Binding ShowQuickCreateCard}">
+                    <VerticalStackLayout Spacing="10">
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="{Binding CreateCardTitle}"
+                                   FontFamily="OpenSansSemibold"
+                                   FontSize="14"
+                                   TextColor="{StaticResource TextPrimary}" />
+                            <Label Text="Nie ma go jeszcze w bazie — zapisze się globalnie i doda od razu."
+                                   Style="{StaticResource HintLabel}" />
+                        </VerticalStackLayout>
+                        <Label Text="Partia ciała:" Style="{StaticResource FieldLabel}" />
+                        <FlexLayout BindableLayout.ItemsSource="{Binding NewExerciseMuscleChips}"
+                                    Wrap="Wrap"
+                                    JustifyContent="Start">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SelectableMuscleChip">
+                                    <Border BackgroundColor="{Binding BackgroundColor}"
+                                            Stroke="{Binding BorderBrush}"
+                                            StrokeThickness="1"
+                                            StrokeShape="RoundRectangle 6"
+                                            Padding="10,7"
+                                            Margin="0,0,6,6">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnNewMuscleChipTapped" />
+                                        </Border.GestureRecognizers>
+                                        <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
+                                            <Ellipse WidthRequest="6" HeightRequest="6" Fill="{Binding AccentBrush}" VerticalOptions="Center" />
+                                            <Label Text="{Binding Label}" TextColor="{Binding TextColor}" FontSize="12" />
+                                        </HorizontalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </FlexLayout>
+                        <Button Text="Zapisz i dodaj"
+                                Style="{StaticResource PrimaryButton}"
+                                Command="{Binding CreateFromSearchCommand}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Brak wyników -->
+                <Border Style="{StaticResource SectionCardBorder}" IsVisible="{Binding HasNoResults}">
+                    <VerticalStackLayout Spacing="10">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Brak ćwiczeń w bazie" FontFamily="OpenSansSemibold" TextColor="{StaticResource TextPrimary}" />
+                            <Label Text="Nie masz jeszcze pasujących ćwiczeń. Dodaj własne — zapisze się globalnie w bazie." Style="{StaticResource HintLabel}" />
+                        </VerticalStackLayout>
+                        <Button Text="+ Wpisz własne ćwiczenie"
+                                Style="{StaticResource PrimaryButton}"
+                                Clicked="OnOpenCustomFormClicked" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Istniejące ćwiczenia -->
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding FilteredExercises}" Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ExercisePickerRow">
+                            <Border Style="{StaticResource SectionCardBorder}" Padding="14,12">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnExistingTapped" />
+                                </Border.GestureRecognizers>
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                                    <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentBrush}" VerticalOptions="Center" />
+                                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                        <Label Text="{Binding Name}" FontFamily="OpenSansSemibold" TextColor="{StaticResource TextPrimary}" />
+                                        <Label Text="{Binding MuscleGroupName}" Style="{StaticResource HintLabel}" />
+                                    </VerticalStackLayout>
+                                    <Path Grid.Column="2" Data="{StaticResource IconPlusData}" Style="{StaticResource IconPath}" WidthRequest="17" HeightRequest="17" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Stały dolny przycisk dodania własnego ćwiczenia (widoczny nawet przy długiej liście) -->
+        <Button Grid.Row="3"
+                Text="+ Wpisz własne ćwiczenie"
+                Style="{StaticResource SecondaryButton}"
+                MinimumHeightRequest="46"
+                IsVisible="{Binding ShowCreateFooterButton}"
+                Clicked="OnOpenCustomFormClicked" />
+    </Grid>
+</ContentPage>

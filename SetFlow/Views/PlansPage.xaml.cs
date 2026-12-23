@@ -31,9 +31,21 @@ public partial class PlansPage : ContentPage
             _viewModel.EditPlanCommand.Execute(item);
     }
 
-    private void OnDeletePlanClicked(object? sender, EventArgs e)
+    private void OnEditPlanTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: PlanListItem item })
+            _viewModel.EditPlanCommand.Execute(item);
+    }
+
+    private void OnDeletePlanTapped(object? sender, TappedEventArgs e)
     {
         if (sender is BindableObject { BindingContext: PlanListItem item })
             _viewModel.DeletePlanCommand.Execute(item);
+    }
+
+    private void OnStartPlanClicked(object? sender, EventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: PlanListItem item })
+            _viewModel.StartPlanCommand.Execute(item);
     }
 }

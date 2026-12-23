@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SetFlow.ViewModels"
+             x:Class="SetFlow.Views.ExerciseEditorPage"
+             x:DataType="vm:ExerciseEditorViewModel"
+             Shell.NavBarIsVisible="True"
+             Shell.TabBarIsVisible="False"
+             Title="{Binding PageTitle}">
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView Grid.Row="0">
+            <VerticalStackLayout Padding="16,16,16,24" Spacing="20">
+                <!-- Nazwa ćwiczenia -->
+                <Border Style="{StaticResource SectionCardBorder}">
+                    <VerticalStackLayout Style="{StaticResource FormFieldLayout}">
+                        <Label Text="Nazwa ćwiczenia" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource InputContainerBorder}">
+                            <Entry Text="{Binding NameInput}"
+                                   Placeholder="np. Przysiad ze sztangą"
+                                   BackgroundColor="Transparent" />
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Partia ciała: duże klikalne chipy -->
+                <Border Style="{StaticResource SectionCardBorder}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Partia ciała" Style="{StaticResource FieldLabel}" />
+                        <FlexLayout BindableLayout.ItemsSource="{Binding MuscleChips}"
+                                    Wrap="Wrap"
+                                    JustifyContent="Start">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SelectableMuscleChip">
+                                    <Border BackgroundColor="{Binding BackgroundColor}"
+                                            Stroke="{Binding BorderBrush}"
+                                            StrokeThickness="1"
+                                            StrokeShape="RoundRectangle 7"
+                                            Padding="14,10"
+                                            Margin="0,0,8,8"
+                                            MinimumHeightRequest="42">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnMuscleChipTapped" />
+                                        </Border.GestureRecognizers>
+                                        <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
+                                            <Ellipse WidthRequest="7"
+                                                     HeightRequest="7"
+                                                     Fill="{Binding AccentBrush}"
+                                                     VerticalOptions="Center" />
+                                            <Label Text="{Binding Label}"
+                                                   TextColor="{Binding TextColor}"
+                                                   FontFamily="OpenSansSemibold"
+                                                   FontSize="13"
+                                                   VerticalOptions="Center" />
+                                        </HorizontalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </FlexLayout>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Notatka techniczna -->
+                <Border Style="{StaticResource SectionCardBorder}">
+                    <VerticalStackLayout Style="{StaticResource FormFieldLayout}">
+                        <Label Text="Notatka techniczna (opcjonalna)" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource InputContainerBorder}" Padding="10,4">
+                            <Editor Text="{Binding NotesInput}"
+                                    Placeholder="np. ustawienie chwytu, ławki lub wskazówka techniczna"
+                                    AutoSize="TextChanges"
+                                    MinimumHeightRequest="80"
+                                    BackgroundColor="Transparent" />
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Dolny pasek akcji -->
+        <Grid Grid.Row="1" Padding="16,8,16,16" ColumnDefinitions="*,*" ColumnSpacing="10">
+            <Button Grid.Column="0"
+                    Text="Anuluj"
+                    Style="{StaticResource SecondaryButton}"
+                    Command="{Binding CancelCommand}" />
+            <Button Grid.Column="1"
+                    Text="Zapisz"
+                    Style="{StaticResource PrimaryButton}"
+                    Command="{Binding SaveCommand}" />
+        </Grid>
+    </Grid>
+</ContentPage>

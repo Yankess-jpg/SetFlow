@@ -31,13 +31,19 @@ public partial class ExercisesPage : ContentPage
             _viewModel.SelectFilterChipCommand.Execute(chip);
     }
 
-    private void OnEditClicked(object? sender, EventArgs e)
+    private void OnNoteTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: ExerciseListItem item })
+            _viewModel.ShowNoteCommand.Execute(item);
+    }
+
+    private void OnEditTapped(object? sender, TappedEventArgs e)
     {
         if (sender is BindableObject { BindingContext: ExerciseListItem item })
             _viewModel.StartEditCommand.Execute(item);
     }
 
-    private void OnDeleteClicked(object? sender, EventArgs e)
+    private void OnDeleteTapped(object? sender, TappedEventArgs e)
     {
         if (sender is BindableObject { BindingContext: ExerciseListItem item })
             _viewModel.DeleteExerciseCommand.Execute(item);

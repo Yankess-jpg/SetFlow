@@ -27,6 +27,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IDatabaseService>(_ => new DatabaseService(dbPath));
         builder.Services.AddSingleton<ProgressCalculator>();
         builder.Services.AddSingleton<ISettingsService, SettingsService>();
+        builder.Services.AddSingleton<BackupService>();
         builder.Services.AddSingleton<IVibrationService, VibrationService>();
         builder.Services.AddSingleton<IRestTimerStateStore, PreferencesRestTimerStateStore>();
         builder.Services.AddSingleton<IRestTimerService>(sp =>
@@ -45,6 +46,7 @@ public static class MauiProgram
         builder.Services.AddTransient<ExercisesViewModel>();
         builder.Services.AddTransient<ProgressViewModel>();
         builder.Services.AddTransient<SessionDetailViewModel>();
+        builder.Services.AddTransient<SettingsViewModel>();
 
         builder.Services.AddTransient<WorkoutPage>();
         builder.Services.AddTransient<PlansPage>();
@@ -52,6 +54,7 @@ public static class MauiProgram
         builder.Services.AddTransient<ExercisesPage>();
         builder.Services.AddTransient<ProgressPage>();
         builder.Services.AddTransient<SessionDetailPage>();
+        builder.Services.AddTransient<SettingsPage>();
 
         return builder.Build();
     }

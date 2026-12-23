@@ -124,7 +124,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
   - stosuj `x:DataType` (`SourceGen`) oraz krótkie, naturalne polskie etykiety i komunikaty.
 - **Done gdy:** po zapisaniu co najmniej 2 ukończonych sesji poprawnie rysuje się wykres progresu i wyświetla historia.
 
-### - [ ] T10 — Ustawienia i kopia zapasowa (`SettingsPage`, `BackupService`)
+### - [x] T10 — Ustawienia i kopia zapasowa (`SettingsPage`, `BackupService`)
 - **Tryb:** sekwencyjnie lub `Swarm B` (`@settings`)
 - **Zakres:**
   - ekran `SettingsPage`: domyślny czas przerwy, przełączniki wibracji i `KeepScreenOn` (`x:DataType`),
@@ -138,7 +138,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
 
 ## Faza 4: Spięcie, testy i szlify
 
-### - [ ] T11 — Rejestracja DI, trasy i testy jednostkowe (`SetFlow.Tests`)
+### - [x] T11 — Rejestracja DI, trasy i testy jednostkowe (`SetFlow.Tests`)
 - **Tryb:** koordynator / pojedynczo
 - **Zakres:**
   - zweryfikuj/podepnij wszystkie serwisy, ViewModele i strony w `MauiProgram.cs`, trasy podstron w `AppShell.xaml.cs` (`Routing.RegisterRoute`) oraz `Window.Resumed` w `App.xaml.cs`,
@@ -149,7 +149,7 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
     - serializacja/deserializacja koperty JSON (walidacja `schemaVersion`, round-trip).
 - **Done gdy:** `dotnet build -f <target>` i `dotnet test` przechodzą bez błędów.
 
-### - [ ] T12 — Stany puste, UX i smoke build `Release`
+### - [x] T12 — Stany puste, UX i smoke build `Release`
 - **Tryb:** pojedynczo
 - **Zakres:**
   - dodaj czytelne stany puste (*empty states*) na ekranach `PlansPage`, `ExercisesPage`, `ProgressPage` i `WorkoutPage`,

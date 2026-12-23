@@ -1,42 +1,111 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SetFlow.ViewModels"
              x:Class="SetFlow.Views.SettingsPage"
+             x:DataType="vm:SettingsViewModel"
              Title="Ustawienia">
     <ScrollView>
         <VerticalStackLayout Padding="16,24,16,24" Spacing="12">
-            <VerticalStackLayout Spacing="4">
+            <!-- Nagłówek -->
+            <VerticalStackLayout Spacing="2">
                 <Label Text="Ustawienia" Style="{StaticResource PageTitle}" />
-                <Label Text="Widok podglądowy — konfiguracja i kopie zapasowe w T10." Style="{StaticResource PageSubtitle}" />
+                <Label Text="Konfiguracja timera, ekranu i kopii zapasowych." Style="{StaticResource PageSubtitle}" />
             </VerticalStackLayout>
 
+            <!-- Opcje treningu -->
             <Border Style="{StaticResource CardBorder}">
                 <VerticalStackLayout Spacing="12">
-                    <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
-                        <VerticalStackLayout Grid.Column="0" Spacing="2">
-                            <Label Text="Domyślny czas przerwy" TextColor="{StaticResource TextPrimary}" />
-                            <Label Text="Używany po odhaczeniu serii" Style="{StaticResource MutedLabel}" />
+                    <Label Text="TRENING I TIMER" Style="{StaticResource KpiLabel}" />
+
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6" VerticalOptions="Center">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                            <Label Text="Domyślna przerwa" TextColor="{StaticResource TextPrimary}" />
+                            <Label Text="Gdy plan nie podaje czasu" Style="{StaticResource MutedLabel}" />
                         </VerticalStackLayout>
-                        <Label Grid.Column="1" Text="90 s" Style="{StaticResource MonoLabel}" TextColor="{StaticResource TextSecondary}" VerticalOptions="Center" />
+                        <Button Grid.Column="1"
+                                Text="-15"
+                                Style="{StaticResource SecondaryButton}"
+                                FontFamily="{StaticResource MonoFont}"
+                                FontSize="12"
+                                Padding="8,4"
+                                MinimumWidthRequest="42"
+                                MinimumHeightRequest="36"
+                                Command="{Binding DecreaseRestCommand}" />
+                        <Label Grid.Column="2"
+                               Text="{Binding DefaultRestText}"
+                               Style="{StaticResource MonoLabel}"
+                               WidthRequest="46"
+                               HorizontalTextAlignment="Center"
+                               VerticalOptions="Center" />
+                        <Button Grid.Column="3"
+                                Text="+15"
+                                Style="{StaticResource SecondaryButton}"
+                                FontFamily="{StaticResource MonoFont}"
+                                FontSize="12"
+                                Padding="8,4"
+                                MinimumWidthRequest="42"
+                                MinimumHeightRequest="36"
+                                Command="{Binding IncreaseRestCommand}" />
                     </Grid>
+
                     <BoxView Style="{StaticResource HairlineSeparator}" />
+
                     <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
-                        <Label Grid.Column="0" Text="Wibracja po przerwie" TextColor="{StaticResource TextPrimary}" VerticalOptions="Center" />
-                        <Label Grid.Column="1" Text="Wł." Style="{StaticResource MonoLabel}" TextColor="{StaticResource AccentEmerald}" VerticalOptions="Center" />
+                        <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                            <Label Text="Wibracja po przerwie" TextColor="{StaticResource TextPrimary}" />
+                            <Label Text="Na pierwszym planie po końcu odliczania" Style="{StaticResource MutedLabel}" />
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1"
+                                IsToggled="{Binding VibrationEnabled}"
+                                VerticalOptions="Center" />
                     </Grid>
+
                     <BoxView Style="{StaticResource HairlineSeparator}" />
+
                     <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
-                        <Label Grid.Column="0" Text="Nie wygaszaj ekranu" TextColor="{StaticResource TextPrimary}" VerticalOptions="Center" />
-                        <Label Grid.Column="1" Text="Wł." Style="{StaticResource MonoLabel}" TextColor="{StaticResource AccentEmerald}" VerticalOptions="Center" />
+                        <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                            <Label Text="Nie wygaszaj ekranu" TextColor="{StaticResource TextPrimary}" />
+                            <Label Text="Podczas aktywnego treningu" Style="{StaticResource MutedLabel}" />
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1"
+                                IsToggled="{Binding KeepScreenOnEnabled}"
+                                VerticalOptions="Center" />
                     </Grid>
                 </VerticalStackLayout>
             </Border>
 
+            <!-- Kopia zapasowa -->
             <Border Style="{StaticResource CardBorder}">
-                <VerticalStackLayout Spacing="8">
-                    <Label Text="KOPIA ZAPASOWA" Style="{StaticResource KpiLabel}" />
-                    <Label Text="Eksport i import JSON oraz CSV (T10)." Style="{StaticResource MutedLabel}" />
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="KOPIA ZAPASOWA I EKSPORT" Style="{StaticResource KpiLabel}" />
+                    <Label Text="Wszystkie dane przechowywane są wyłącznie lokalnie w pamięci telefonu."
+                           Style="{StaticResource MutedLabel}" />
+
+                    <Button Text="Eksportuj kopię JSON"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding ExportJsonCommand}" />
+
+                    <Button Text="Eksportuj historię CSV (Excel)"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding ExportCsvCommand}" />
+
+                    <BoxView Style="{StaticResource HairlineSeparator}" Margin="0,2" />
+
+                    <Button Text="Importuj kopię JSON (nadpisze bazę)"
+                            Style="{StaticResource DangerButton}"
+                            Command="{Binding ImportJsonCommand}" />
                 </VerticalStackLayout>
+            </Border>
+
+            <!-- Komunikat statusu -->
+            <Border Style="{StaticResource ElevatedCardBorder}"
+                    Padding="12,10"
+                    IsVisible="{Binding HasStatusMessage}">
+                <Label Text="{Binding StatusMessage}"
+                       Style="{StaticResource MonoLabel}"
+                       FontSize="12"
+                       TextColor="{StaticResource AccentEmerald}" />
             </Border>
         </VerticalStackLayout>
     </ScrollView>

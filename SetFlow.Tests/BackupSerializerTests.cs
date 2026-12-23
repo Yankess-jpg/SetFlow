@@ -1,0 +1,110 @@
+using SetFlow.Core.Models;
+using SetFlow.Core.Services;
+
+namespace SetFlow.Tests;
+
+public class BackupSerializerTests
+{
+    [Fact]
+    public void RoundTrip_ValidEnvelope_PreservesAllEntitiesAndIds()
+    {
+        var now = new DateTimeOffset(2026, 12, 23, 21, 0, 0, TimeSpan.Zero);
+        var original = new BackupEnvelope
+        {
+            SchemaVersion = BackupEnvelope.CurrentSchemaVersion,
+            AppVersion = "1.0",
+            ExportedAtUtc = now,
+            Exercises =
+            [
+                new ExerciseEntity { Id = 7, Name = "Przysiad ze sztangą", MuscleGroup = MuscleGroup.Legs, SeedKey = "back-squat" }
+            ],
+            Plans =
+            [
+                new WorkoutPlanEntity { Id = 3, Name = "FBW A", CreatedAtUtc = now }
+            ],
+            PlanExercises =
+            [
+                new PlanExerciseEntity { Id = 11, PlanId = 3, ExerciseId = 7, SortOrder = 0, DefaultSets = 4, RestSeconds = 120 }
+            ],
+            Sessions =
+            [
+                new WorkoutSessionEntity { Id = 21, PlanId = 3, PlanNameSnapshot = "FBW A", StartedAtUtc = now, FinishedAtUtc = now.AddMinutes(50), IsCompleted = true }
+            ],
+            Sets =
+            [
+                new WorkoutSetEntity { Id = 41, SessionId = 21, ExerciseId = 7, ExerciseOrder = 0, SetOrder = 0, WeightKg = 100.5, Reps = 5, IsCompleted = true }
+            ]
+        };
+
+        var json = BackupSerializer.SerializeJson(original);
+        var restored = BackupSerializer.DeserializeAndValidateJson(json);
+
+        Assert.Equal(BackupEnvelope.CurrentSchemaVersion, restored.SchemaVersion);
+        Assert.Equal(7, Assert.Single(restored.Exercises).Id);
+        Assert.Equal(3, Assert.Single(restored.Plans).Id);
+        Assert.Equal(11, Assert.Single(restored.PlanExercises).Id);
+        Assert.Equal(21, Assert.Single(restored.Sessions).Id);
+        Assert.Equal(100.5, Assert.Single(restored.Sets).WeightKg);
+    }
+
+    [Fact]
+    public void Deserialize_UnsupportedSchemaVersion_Throws()
+    {
+        const string json = """{ "schemaVersion": 99, "exercises": [] }""";
+        Assert.Throws<InvalidDataException>(() => BackupSerializer.DeserializeAndValidateJson(json));
+    }
+
+    [Fact]
+    public void Deserialize_DuplicateIds_Throws()
+    {
+        const string json = """
+        {
+          "schemaVersion": 1,
+          "exercises": [
+            { "id": 1, "name": "A", "muscleGroup": 0 },
+            { "id": 1, "name": "B", "muscleGroup": 1 }
+          ]
+        }
+        """;
+        Assert.Throws<InvalidDataException>(() => BackupSerializer.DeserializeAndValidateJson(json));
+    }
+
+    [Fact]
+    public void Deserialize_BrokenForeignKey_Throws()
+    {
+        const string json = """
+        {
+          "schemaVersion": 1,
+          "exercises": [ { "id": 1, "name": "A", "muscleGroup": 0 } ],
+          "plans": [ { "id": 2, "name": "FBW" } ],
+          "planExercises": [ { "id": 3, "planId": 2, "exerciseId": 999 } ]
+        }
+        """;
+        Assert.Throws<InvalidDataException>(() => BackupSerializer.DeserializeAndValidateJson(json));
+    }
+
+    [Fact]
+    public void CsvExporter_UsesSemicolonAndNeutralizesFormulaInjection()
+    {
+        var now = new DateTimeOffset(2026, 12, 23, 18, 0, 0, TimeSpan.Zero);
+        var sessions = new[]
+        {
+            new WorkoutSessionEntity { Id = 1, PlanNameSnapshot = "Push;A", StartedAtUtc = now, FinishedAtUtc = now, IsCompleted = true, Notes = "=cmd|calc" }
+        };
+        var sets = new[]
+        {
+            new WorkoutSetEntity { Id = 1, SessionId = 1, ExerciseId = 1, WeightKg = 82.5, Reps = 8, IsCompleted = true }
+        };
+        var exercises = new[]
+        {
+            new ExerciseEntity { Id = 1, Name = "Wyciskanie", MuscleGroup = MuscleGroup.Chest }
+        };
+
+        var csv = CsvExporter.BuildHistoryCsv(sessions, sets, exercises);
+
+        Assert.Contains(CsvExporter.Header, csv);
+        Assert.Contains("\"Push;A\"", csv);
+        Assert.Contains("82,5", csv);
+        Assert.Contains("'=cmd|calc", csv);
+    }
+}

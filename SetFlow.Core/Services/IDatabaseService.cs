@@ -34,4 +34,8 @@ public interface IDatabaseService
     Task DeleteSetAsync(int setId);
     Task CompleteSessionAsync(int sessionId, DateTimeOffset finishedAtUtc, string? notes = null);
     Task DeleteSessionAsync(int sessionId);
+
+    // Kopia zapasowa
+    Task<BackupEnvelope> ExportBackupAsync(string appVersion, DateTimeOffset exportedAtUtc);
+    Task ReplaceAllDataAsync(BackupEnvelope backup);
 }

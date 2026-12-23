@@ -386,4 +386,75 @@ public sealed class DatabaseService : IDatabaseService
             conn.Delete<WorkoutSessionEntity>(sessionId);
         }).ConfigureAwait(false);
     }
+
+    public async Task<BackupEnvelope> ExportBackupAsync(string appVersion, DateTimeOffset exportedAtUtc)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+
+        return new BackupEnvelope
+        {
+            SchemaVersion = BackupEnvelope.CurrentSchemaVersion,
+            AppVersion = appVersion,
+            ExportedAtUtc = exportedAtUtc.ToUniversalTime(),
+            Exercises = await _db.Table<ExerciseEntity>().OrderBy(e => e.Id).ToListAsync().ConfigureAwait(false),
+            Plans = await _db.Table<WorkoutPlanEntity>().OrderBy(p => p.Id).ToListAsync().ConfigureAwait(false),
+            PlanExercises = await _db.Table<PlanExerciseEntity>().OrderBy(p => p.Id).ToListAsync().ConfigureAwait(false),
+            Sessions = await _db.Table<WorkoutSessionEntity>().OrderBy(s => s.Id).ToListAsync().ConfigureAwait(false),
+            Sets = await _db.Table<WorkoutSetEntity>().OrderBy(s => s.Id).ToListAsync().ConfigureAwait(false)
+        };
+    }
+
+    public async Task ReplaceAllDataAsync(BackupEnvelope backup)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+
+        await _db.RunInTransactionAsync(conn =>
+        {
+            conn.Execute("DELETE FROM WorkoutSets");
+            conn.Execute("DELETE FROM WorkoutSessions");
+            conn.Execute("DELETE FROM PlanExercises");
+            conn.Execute("DELETE FROM WorkoutPlans");
+            conn.Execute("DELETE FROM Exercises");
+
+            // Jawny INSERT zachowuje oryginalne klucze główne (Insert w sqlite-net-pcl nadpisuje AutoIncrement Id)
+            foreach (var e in backup.Exercises)
+            {
+                conn.Execute(
+                    "INSERT INTO Exercises (Id, Name, MuscleGroup, Notes, SeedKey, IsArchived) VALUES (?, ?, ?, ?, ?, ?)",
+                    e.Id, e.Name, (int)e.MuscleGroup, e.Notes, e.SeedKey, e.IsArchived ? 1 : 0);
+            }
+
+            foreach (var p in backup.Plans)
+            {
+                conn.Execute(
+                    "INSERT INTO WorkoutPlans (Id, Name, Notes, CreatedAtUtc) VALUES (?, ?, ?, ?)",
+                    p.Id, p.Name, p.Notes, p.CreatedAtUtc);
+            }
+
+            foreach (var pe in backup.PlanExercises)
+            {
+                conn.Execute(
+                    "INSERT INTO PlanExercises (Id, PlanId, ExerciseId, SortOrder, DefaultSets, RestSeconds) VALUES (?, ?, ?, ?, ?, ?)",
+                    pe.Id, pe.PlanId, pe.ExerciseId, pe.SortOrder, pe.DefaultSets, pe.RestSeconds);
+            }
+
+            foreach (var s in backup.Sessions)
+            {
+                conn.Execute(
+                    "INSERT INTO WorkoutSessions (Id, PlanId, PlanNameSnapshot, StartedAtUtc, FinishedAtUtc, IsCompleted, Notes) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    s.Id, s.PlanId, s.PlanNameSnapshot, s.StartedAtUtc, s.FinishedAtUtc, s.IsCompleted ? 1 : 0, s.Notes);
+            }
+
+            foreach (var set in backup.Sets)
+            {
+                conn.Execute(
+                    "INSERT INTO WorkoutSets (Id, SessionId, ExerciseId, ExerciseOrder, SetOrder, WeightKg, Reps, IsWarmup, IsCompleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    set.Id, set.SessionId, set.ExerciseId, set.ExerciseOrder, set.SetOrder, set.WeightKg, set.Reps, set.IsWarmup ? 1 : 0, set.IsCompleted ? 1 : 0);
+            }
+
+            conn.Execute(
+                "INSERT OR REPLACE INTO AppMetadata (Id, SchemaVersion, SeedCompleted) VALUES (?, ?, 1)",
+                MetadataRowId, CurrentSchemaVersion);
+        }).ConfigureAwait(false);
+    }
 }

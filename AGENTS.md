@@ -18,3 +18,7 @@
 - Przy plikach XAML stosuj `x:DataType` (w projekcie włączony jest `MauiXamlInflator=SourceGen`).
 - Na .NET 10 MAUI używaj `DisplayAlertAsync` zamiast przestarzałego `DisplayAlert`.
 - Wszystkie kolejne widoki (`T07`–`T10`) oraz `LineChartDrawable` mają ściśle przestrzegać `DESIGN.md` (matowy grafit `#0F0F10`/`#171719`/`#212124`, ramki 1px `#2A2A2E`, bez cieni, ciasne zaokrąglenia 6–10 px, neutralny CTA, monospace dla liczb i brak emoji).
+
+## Design, język i baza ćwiczeń (V2.1)
+- Wszystkie widoki, `LineChartDrawable` oraz `ActivityHeatmapDrawable` mają ściśle przestrzegać `DESIGN.md` — w tym sekcji 6 (czytelne sekcje i etykiety) oraz sekcji 7 (pełne polskie nazwy bez skrótów siłowych).
+- Nie przywracaj automatycznego seedowania startowej bazy ćwiczeń — użytkownik buduje własną bazę przez `GetOrCreateExerciseAsync`.

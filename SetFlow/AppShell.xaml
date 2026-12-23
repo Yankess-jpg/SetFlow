@@ -3,12 +3,26 @@
     x:Class="SetFlow.AppShell"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:local="clr-namespace:SetFlow"
+    xmlns:views="clr-namespace:SetFlow.Views"
     Title="SetFlow">
 
-    <ShellContent
-        Title="Home"
-        ContentTemplate="{DataTemplate local:MainPage}"
-        Route="MainPage" />
+    <TabBar>
+        <ShellContent
+            Title="Trening"
+            ContentTemplate="{DataTemplate views:WorkoutPage}"
+            Route="workout" />
+        <ShellContent
+            Title="Plany"
+            ContentTemplate="{DataTemplate views:PlansPage}"
+            Route="plans" />
+        <ShellContent
+            Title="Progres"
+            ContentTemplate="{DataTemplate views:ProgressPage}"
+            Route="progress" />
+        <ShellContent
+            Title="Ustawienia"
+            ContentTemplate="{DataTemplate views:SettingsPage}"
+            Route="settings" />
+    </TabBar>
 
 </Shell>

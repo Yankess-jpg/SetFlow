@@ -1,0 +1,113 @@
+using SQLite;
+
+namespace SetFlow.Core.Models;
+
+[Table("Exercises")]
+public sealed class ExerciseEntity
+{
+    [PrimaryKey, AutoIncrement]
+    public int Id { get; set; }
+
+    [Indexed, NotNull]
+    public string Name { get; set; } = string.Empty;
+
+    public MuscleGroup MuscleGroup { get; set; }
+
+    public string? Notes { get; set; }
+
+    [Indexed]
+    public string? SeedKey { get; set; }
+
+    public bool IsArchived { get; set; }
+}
+
+[Table("WorkoutPlans")]
+public sealed class WorkoutPlanEntity
+{
+    [PrimaryKey, AutoIncrement]
+    public int Id { get; set; }
+
+    [NotNull]
+    public string Name { get; set; } = string.Empty;
+
+    public string? Notes { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; }
+}
+
+[Table("PlanExercises")]
+public sealed class PlanExerciseEntity
+{
+    [PrimaryKey, AutoIncrement]
+    public int Id { get; set; }
+
+    [Indexed]
+    public int PlanId { get; set; }
+
+    [Indexed]
+    public int ExerciseId { get; set; }
+
+    public int SortOrder { get; set; }
+
+    public int DefaultSets { get; set; } = 3;
+
+    public int RestSeconds { get; set; } = 90;
+}
+
+[Table("WorkoutSessions")]
+public sealed class WorkoutSessionEntity
+{
+    [PrimaryKey, AutoIncrement]
+    public int Id { get; set; }
+
+    [Indexed]
+    public int? PlanId { get; set; }
+
+    [NotNull]
+    public string PlanNameSnapshot { get; set; } = string.Empty;
+
+    public DateTimeOffset StartedAtUtc { get; set; }
+
+    public DateTimeOffset? FinishedAtUtc { get; set; }
+
+    [Indexed]
+    public bool IsCompleted { get; set; }
+
+    public string? Notes { get; set; }
+}
+
+[Table("WorkoutSets")]
+public sealed class WorkoutSetEntity
+{
+    [PrimaryKey, AutoIncrement]
+    public int Id { get; set; }
+
+    [Indexed]
+    public int SessionId { get; set; }
+
+    [Indexed]
+    public int ExerciseId { get; set; }
+
+    public int ExerciseOrder { get; set; }
+
+    public int SetOrder { get; set; }
+
+    public double WeightKg { get; set; }
+
+    public int Reps { get; set; }
+
+    public bool IsWarmup { get; set; }
+
+    public bool IsCompleted { get; set; }
+}
+
+[Table("AppMetadata")]
+public sealed class AppMetadataEntity
+{
+    [PrimaryKey]
+    public int Id { get; set; } = 1;
+
+    public int SchemaVersion { get; set; }
+
+    public bool SeedCompleted { get; set; }
+}

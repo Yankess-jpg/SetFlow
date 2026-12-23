@@ -1,0 +1,37 @@
+using SetFlow.Core.Models;
+
+namespace SetFlow.Core.Services;
+
+public interface IDatabaseService
+{
+    Task InitializeAsync();
+
+    // Ćwiczenia
+    Task<List<ExerciseEntity>> GetExercisesAsync(bool includeArchived = false);
+    Task<ExerciseEntity?> GetExerciseByIdAsync(int id);
+    Task<int> SaveExerciseAsync(ExerciseEntity exercise);
+    /// <summary>
+    /// Archiwizuje ćwiczenie (IsArchived = true), jeśli występuje w planach lub historii serii.
+    /// W przeciwnym razie usuwa je fizycznie. Zwraca true, jeśli zarchiwizowano.
+    /// </summary>
+    Task<bool> DeleteExerciseAsync(int id);
+
+    // Plany
+    Task<List<WorkoutPlanEntity>> GetPlansAsync();
+    Task<WorkoutPlanEntity?> GetPlanByIdAsync(int id);
+    Task<List<PlanExerciseEntity>> GetPlanExercisesAsync(int planId);
+    Task<int> SavePlanAsync(WorkoutPlanEntity plan, IReadOnlyList<PlanExerciseEntity> items);
+    Task DeletePlanAsync(int planId);
+
+    // Sesje i serie
+    Task<WorkoutSessionEntity?> GetActiveSessionAsync();
+    Task<List<WorkoutSessionEntity>> GetCompletedSessionsAsync();
+    Task<WorkoutSessionEntity?> GetSessionByIdAsync(int id);
+    Task<List<WorkoutSetEntity>> GetSessionSetsAsync(int sessionId);
+    Task<List<WorkoutSetEntity>> GetCompletedSetsForExerciseAsync(int exerciseId);
+    Task<WorkoutSessionEntity> StartSessionAsync(WorkoutPlanEntity? plan, DateTimeOffset startedAtUtc, bool abandonExisting = false);
+    Task<int> SaveSetAsync(WorkoutSetEntity set);
+    Task DeleteSetAsync(int setId);
+    Task CompleteSessionAsync(int sessionId, DateTimeOffset finishedAtUtc, string? notes = null);
+    Task DeleteSessionAsync(int sessionId);
+}

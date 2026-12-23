@@ -1,0 +1,389 @@
+using SetFlow.Core.Models;
+using SQLite;
+
+namespace SetFlow.Core.Services;
+
+public sealed class DatabaseService : IDatabaseService
+{
+    public const int CurrentSchemaVersion = 1;
+    private const int MetadataRowId = 1;
+
+    private readonly SQLiteAsyncConnection _db;
+    private readonly SemaphoreSlim _initLock = new(1, 1);
+    private bool _initialized;
+
+    public DatabaseService(string databasePath)
+    {
+        if (string.IsNullOrWhiteSpace(databasePath))
+            throw new ArgumentException("Ścieżka bazy danych nie może być pusta.", nameof(databasePath));
+
+        var directory = Path.GetDirectoryName(databasePath);
+        if (!string.IsNullOrEmpty(directory))
+            Directory.CreateDirectory(directory);
+
+        _db = new SQLiteAsyncConnection(
+            databasePath,
+            SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.SharedCache);
+    }
+
+    public async Task InitializeAsync()
+    {
+        if (_initialized)
+            return;
+
+        await _initLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (_initialized)
+                return;
+
+            await _db.CreateTableAsync<AppMetadataEntity>().ConfigureAwait(false);
+            await _db.CreateTableAsync<ExerciseEntity>().ConfigureAwait(false);
+            await _db.CreateTableAsync<WorkoutPlanEntity>().ConfigureAwait(false);
+            await _db.CreateTableAsync<PlanExerciseEntity>().ConfigureAwait(false);
+            await _db.CreateTableAsync<WorkoutSessionEntity>().ConfigureAwait(false);
+            await _db.CreateTableAsync<WorkoutSetEntity>().ConfigureAwait(false);
+
+            var metadata = await _db.FindAsync<AppMetadataEntity>(MetadataRowId).ConfigureAwait(false);
+            if (metadata is null)
+            {
+                metadata = new AppMetadataEntity
+                {
+                    Id = MetadataRowId,
+                    SchemaVersion = CurrentSchemaVersion,
+                    SeedCompleted = false
+                };
+                await _db.InsertAsync(metadata).ConfigureAwait(false);
+            }
+            else if (metadata.SchemaVersion < CurrentSchemaVersion)
+            {
+                metadata.SchemaVersion = CurrentSchemaVersion;
+                await _db.UpdateAsync(metadata).ConfigureAwait(false);
+            }
+
+            if (!metadata.SeedCompleted)
+            {
+                await _db.RunInTransactionAsync(conn =>
+                {
+                    var existingKeys = conn.Table<ExerciseEntity>()
+                        .Where(e => e.SeedKey != null)
+                        .Select(e => e.SeedKey!)
+                        .ToHashSet(StringComparer.Ordinal);
+
+                    foreach (var exercise in ExerciseSeedData.CreateDefaultExercises())
+                    {
+                        if (exercise.SeedKey is not null && existingKeys.Contains(exercise.SeedKey))
+                            continue;
+
+                        conn.Insert(exercise);
+                    }
+
+                    metadata.SeedCompleted = true;
+                    metadata.SchemaVersion = CurrentSchemaVersion;
+                    conn.Update(metadata);
+                }).ConfigureAwait(false);
+            }
+
+            _initialized = true;
+        }
+        finally
+        {
+            _initLock.Release();
+        }
+    }
+
+    public async Task<List<ExerciseEntity>> GetExercisesAsync(bool includeArchived = false)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+
+        var query = _db.Table<ExerciseEntity>();
+        if (!includeArchived)
+            query = query.Where(e => !e.IsArchived);
+
+        return await query.OrderBy(e => e.Name).ToListAsync().ConfigureAwait(false);
+    }
+
+    public async Task<ExerciseEntity?> GetExerciseByIdAsync(int id)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        return await _db.FindAsync<ExerciseEntity>(id).ConfigureAwait(false);
+    }
+
+    public async Task<int> SaveExerciseAsync(ExerciseEntity exercise)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+
+        if (exercise.Id == 0)
+        {
+            await _db.InsertAsync(exercise).ConfigureAwait(false);
+            return exercise.Id;
+        }
+
+        await _db.UpdateAsync(exercise).ConfigureAwait(false);
+        return exercise.Id;
+    }
+
+    public async Task<bool> DeleteExerciseAsync(int id)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+
+        var archived = false;
+        await _db.RunInTransactionAsync(conn =>
+        {
+            var exercise = conn.Find<ExerciseEntity>(id);
+            if (exercise is null)
+                return;
+
+            var usedInPlan = conn.Table<PlanExerciseEntity>().Count(p => p.ExerciseId == id) > 0;
+            var usedInHistory = conn.Table<WorkoutSetEntity>().Count(s => s.ExerciseId == id) > 0;
+
+            if (usedInPlan || usedInHistory)
+            {
+                exercise.IsArchived = true;
+                conn.Update(exercise);
+                archived = true;
+            }
+            else
+            {
+                conn.Delete<ExerciseEntity>(id);
+            }
+        }).ConfigureAwait(false);
+
+        return archived;
+    }
+
+    public async Task<List<WorkoutPlanEntity>> GetPlansAsync()
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        return await _db.Table<WorkoutPlanEntity>().OrderBy(p => p.Name).ToListAsync().ConfigureAwait(false);
+    }
+
+    public async Task<WorkoutPlanEntity?> GetPlanByIdAsync(int id)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        return await _db.FindAsync<WorkoutPlanEntity>(id).ConfigureAwait(false);
+    }
+
+    public async Task<List<PlanExerciseEntity>> GetPlanExercisesAsync(int planId)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        return await _db.Table<PlanExerciseEntity>()
+            .Where(p => p.PlanId == planId)
+            .OrderBy(p => p.SortOrder)
+            .ToListAsync()
+            .ConfigureAwait(false);
+    }
+
+    public async Task<int> SavePlanAsync(WorkoutPlanEntity plan, IReadOnlyList<PlanExerciseEntity> items)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+
+        await _db.RunInTransactionAsync(conn =>
+        {
+            if (plan.Id == 0)
+            {
+                if (plan.CreatedAtUtc == default)
+                    plan.CreatedAtUtc = DateTimeOffset.UtcNow;
+
+                conn.Insert(plan);
+            }
+            else
+            {
+                conn.Update(plan);
+            }
+
+            conn.Execute("DELETE FROM PlanExercises WHERE PlanId = ?", plan.Id);
+
+            for (var i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                item.Id = 0;
+                item.PlanId = plan.Id;
+                item.SortOrder = i;
+                conn.Insert(item);
+            }
+        }).ConfigureAwait(false);
+
+        return plan.Id;
+    }
+
+    public async Task DeletePlanAsync(int planId)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+
+        await _db.RunInTransactionAsync(conn =>
+        {
+            conn.Execute("UPDATE WorkoutSessions SET PlanId = NULL WHERE PlanId = ?", planId);
+            conn.Execute("DELETE FROM PlanExercises WHERE PlanId = ?", planId);
+            conn.Delete<WorkoutPlanEntity>(planId);
+        }).ConfigureAwait(false);
+    }
+
+    public async Task<WorkoutSessionEntity?> GetActiveSessionAsync()
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        return await _db.Table<WorkoutSessionEntity>()
+            .Where(s => !s.IsCompleted)
+            .OrderByDescending(s => s.StartedAtUtc)
+            .FirstOrDefaultAsync()
+            .ConfigureAwait(false);
+    }
+
+    public async Task<List<WorkoutSessionEntity>> GetCompletedSessionsAsync()
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        var sessions = await _db.Table<WorkoutSessionEntity>()
+            .Where(s => s.IsCompleted)
+            .ToListAsync()
+            .ConfigureAwait(false);
+
+        return sessions
+            .OrderByDescending(s => s.FinishedAtUtc ?? s.StartedAtUtc)
+            .ToList();
+    }
+
+    public async Task<WorkoutSessionEntity?> GetSessionByIdAsync(int id)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        return await _db.FindAsync<WorkoutSessionEntity>(id).ConfigureAwait(false);
+    }
+
+    public async Task<List<WorkoutSetEntity>> GetSessionSetsAsync(int sessionId)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        return await _db.Table<WorkoutSetEntity>()
+            .Where(s => s.SessionId == sessionId)
+            .OrderBy(s => s.ExerciseOrder)
+            .ThenBy(s => s.SetOrder)
+            .ToListAsync()
+            .ConfigureAwait(false);
+    }
+
+    public async Task<List<WorkoutSetEntity>> GetCompletedSetsForExerciseAsync(int exerciseId)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        return await _db.Table<WorkoutSetEntity>()
+            .Where(s => s.ExerciseId == exerciseId && s.IsCompleted)
+            .ToListAsync()
+            .ConfigureAwait(false);
+    }
+
+    public async Task<WorkoutSessionEntity> StartSessionAsync(
+        WorkoutPlanEntity? plan,
+        DateTimeOffset startedAtUtc,
+        bool abandonExisting = false)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+
+        WorkoutSessionEntity? created = null;
+
+        await _db.RunInTransactionAsync(conn =>
+        {
+            var activeSessions = conn.Table<WorkoutSessionEntity>()
+                .Where(s => !s.IsCompleted)
+                .ToList();
+
+            if (activeSessions.Count > 0)
+            {
+                if (!abandonExisting)
+                    throw new InvalidOperationException("Istnieje już aktywny trening. Wznów go lub porzuć przed rozpoczęciem nowego.");
+
+                foreach (var old in activeSessions)
+                {
+                    conn.Execute("DELETE FROM WorkoutSets WHERE SessionId = ?", old.Id);
+                    conn.Delete<WorkoutSessionEntity>(old.Id);
+                }
+            }
+
+            created = new WorkoutSessionEntity
+            {
+                PlanId = plan?.Id,
+                PlanNameSnapshot = plan?.Name ?? "Szybki trening",
+                StartedAtUtc = startedAtUtc.ToUniversalTime(),
+                IsCompleted = false
+            };
+            conn.Insert(created);
+
+            if (plan is not null)
+            {
+                var planExercises = conn.Table<PlanExerciseEntity>()
+                    .Where(p => p.PlanId == plan.Id)
+                    .OrderBy(p => p.SortOrder)
+                    .ToList();
+
+                for (var exerciseOrder = 0; exerciseOrder < planExercises.Count; exerciseOrder++)
+                {
+                    var planEx = planExercises[exerciseOrder];
+                    var setCount = Math.Max(1, planEx.DefaultSets);
+
+                    for (var setOrder = 0; setOrder < setCount; setOrder++)
+                    {
+                        conn.Insert(new WorkoutSetEntity
+                        {
+                            SessionId = created.Id,
+                            ExerciseId = planEx.ExerciseId,
+                            ExerciseOrder = exerciseOrder,
+                            SetOrder = setOrder,
+                            WeightKg = 0,
+                            Reps = 0,
+                            IsWarmup = false,
+                            IsCompleted = false
+                        });
+                    }
+                }
+            }
+        }).ConfigureAwait(false);
+
+        return created!;
+    }
+
+    public async Task<int> SaveSetAsync(WorkoutSetEntity set)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+
+        if (set.Id == 0)
+        {
+            await _db.InsertAsync(set).ConfigureAwait(false);
+            return set.Id;
+        }
+
+        await _db.UpdateAsync(set).ConfigureAwait(false);
+        return set.Id;
+    }
+
+    public async Task DeleteSetAsync(int setId)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        await _db.DeleteAsync<WorkoutSetEntity>(setId).ConfigureAwait(false);
+    }
+
+    public async Task CompleteSessionAsync(int sessionId, DateTimeOffset finishedAtUtc, string? notes = null)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+
+        await _db.RunInTransactionAsync(conn =>
+        {
+            var session = conn.Find<WorkoutSessionEntity>(sessionId);
+            if (session is null)
+                return;
+
+            session.IsCompleted = true;
+            session.FinishedAtUtc = finishedAtUtc.ToUniversalTime();
+            if (notes is not null)
+                session.Notes = notes;
+
+            conn.Update(session);
+        }).ConfigureAwait(false);
+    }
+
+    public async Task DeleteSessionAsync(int sessionId)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+
+        await _db.RunInTransactionAsync(conn =>
+        {
+            conn.Execute("DELETE FROM WorkoutSets WHERE SessionId = ?", sessionId);
+            conn.Delete<WorkoutSessionEntity>(sessionId);
+        }).ConfigureAwait(false);
+    }
+}

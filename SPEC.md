@@ -1,44 +1,78 @@
-Jesteś starszym programistą .NET MAUI (C#, XAML, MVVM). Budujemy w pełni lokalną (offline) aplikację mobilną (Android/iOS) na własny użytek: **Tracker treningów / siłowni**. Cały interfejs i nazwy startowych ćwiczeń są w języku polskim.
+Jesteś starszym programistą .NET MAUI (C#, XAML, MVVM). Budujemy w pełni lokalną (offline) aplikację mobilną (Android/iOS) na własny użytek: **SetFlow — tracker treningów / siłowni**. Cały interfejs i nazwy startowych ćwiczeń są w języku polskim.
 
 ### Funkcje MVP
-1. **Baza ćwiczeń:** na start seed ~20 popularnych ćwiczeń po polsku (partia mięśniowa, nazwa, opcjonalne notatki); użytkownik może dodawać, edytować i usuwać własne ćwiczenia.
-2. **Własne plany treningowe:** tworzenie, edycja i usuwanie planów (np. FBW A/B, Push/Pull/Legs), wybór ćwiczeń, zmiana kolejności, domyślna liczba serii i czas przerwy (sekundy) dla każdego ćwiczenia.
+1. **Baza ćwiczeń:** na start jednorazowy seed ~20 popularnych ćwiczeń po polsku (klucz partii mięśniowej, nazwa, opcjonalne notatki, `SeedKey`); użytkownik może dodawać, edytować i usuwać/archiwizować własne ćwiczenia.
+2. **Własne plany treningowe:** tworzenie, edycja i usuwanie planów (np. FBW A/B, Push/Pull/Legs), wybór ćwiczeń, zmiana kolejności przyciskami góra/dół (`SortOrder`, bez drag-and-drop), domyślna liczba serii i czas przerwy (sekundy) dla każdego ćwiczenia. `ExercisesPage` otwierane jest z zakładki **Plany**.
 3. **Logowanie sesji (Trening):**
    - start treningu z wybranego planu albo pustego „szybkiego treningu”,
+   - maksymalnie **jedna** aktywna nieukończona sesja (`IsCompleted = false`); przy próbie startu nowej użytkownik wybiera: wznów aktywną albo porzuć ją i rozpocznij nową,
    - zapisywanie na bieżąco w SQLite (wznawianie przerwanej sesji po restarcie apki),
-   - pola serii: ciężar (`kg`, obsługa przecinka/kropki), powtórzenia, znacznik rozgrzewki (`IsWarmup`), odhaczenie (`IsCompleted`),
-   - podpowiedź ostatniego wyniku dla danego ćwiczenia z poprzedniej ukończonej sesji (np. `Ostatnio: 80 kg x 8`),
-   - utrzymywanie włączonego ekranu podczas treningu (`DeviceDisplay.Current.KeepScreenOn`, sterowane ustawieniem).
+   - pola serii: ciężar (`kg`, typ `double`, obsługa przecinka i kropki przez jeden wspólny helper, zapis `InvariantCulture`), powtórzenia (`int`), znacznik rozgrzewki (`IsWarmup`), odhaczenie (`IsCompleted`),
+   - dodanie ćwiczenia do sesji od razu wstawia 1 nieodhaczoną serię (brak szóstej tabeli),
+   - ostrzeżenie/blokada przed zapisem pustej sesji (0 ukończonych serii) jako ukończonej,
+   - podpowiedź ostatniego wyniku dla danego ćwiczenia z poprzedniej ukończonej sesji (np. `Ostatnio: 80 kg x 8`): **najcięższa** seria z `IsCompleted && !IsWarmup` (przy remisie: więcej powtórzeń),
+   - utrzymywanie włączonego ekranu podczas treningu (`DeviceDisplay.Current.KeepScreenOn`, zmieniane na `MainThread`, sterowane ustawieniem); reset na `false` przy wyjściu z `WorkoutPage`, przełączeniu zakładki, zakończeniu/porzuceniu sesji, wyłączeniu opcji w `SettingsPage` i przejściu aplikacji w tło.
 4. **Timer przerw:**
-   - automatyczny start po odhaczeniu serii (z czasem z planu lub domyślnym z Ustawień),
+   - automatyczny start po odhaczeniu serii (z czasem z planu lub domyślnym z Ustawień; czas `0 s` nie uruchamia timera),
    - przyciski: pauza/wznów, `-15 s`, `+30 s`, pomiń,
-   - liczenie czasu na bazie `targetEndTimeUtc` (`DateTimeOffset.UtcNow`), żeby nie gubić sekund przy wygaszeniu ekranu lub przełączeniu apki,
-   - wibracja po zakończeniu odliczania (jeśli włączona i wspierana przez urządzenie).
+   - maszyna stanów (`Idle`, `Running`, `Paused`, `Finished`) oparta na `targetEndTimeUtc` (przez wstrzykiwany `TimeProvider`) z persystencją stanu (`targetEndTimeUtc`, `isPaused`, `remainingSeconds`) w `Preferences`, aby przerwa przetrwała wygaszenie ekranu i ubicie procesu,
+   - zasady brzegowe: `-15 s` przy `< 15 s` ustawia `0` i kończy timer (bez wibracji); `+30 s` w pauzie zwiększa `remainingSeconds`, a w `Finished` uruchamia nowe 30 s,
+   - wibracja po zakończeniu odliczania (jeśli włączona i wspierana) przez lekki interfejs `IVibrationService`: działa **na pierwszym planie** (wspierana przez `KeepScreenOn`); na Android/iOS w tle lub przy zgaszonym ekranie OS zawiesza proces, więc po `Window.Resumed` (`App.xaml.cs`) timer przelicza czas i **nie** wibruje wstecznie, jeśli koniec minął więcej niż 5 s temu (świadomy kompromis MVP zgodny z zasadą „tylko `VIBRATE`”, bez `POST_NOTIFICATIONS` i Foreground Service).
 5. **Wykresy progresu i historia:**
-   - wybór ćwiczenia i metryki: **max ciężar**, **szacowany 1RM** (wzór Epleya: `w * (1 + r / 30)` dla `r > 1`, `w` dla `r == 1`), **objętość robocza** (suma `ciężar * powtórzenia` bez serii rozgrzewkowych),
-   - własny lekki wykres liniowy oparty na `GraphicsView` (`IDrawable`) — bez ciężkich zewnętrznych bibliotek wykresów,
-   - karta rekordów (PR) i lista ukończonych sesji (podgląd szczegółów i usuwanie).
-6. **Ustawienia i kopia zapasowa:** domyślny czas przerwy, przełączniki wibracji i `KeepScreenOn`, eksport/import backupu w formacie JSON oraz eksport historii do CSV przez `Share` / `FilePicker`.
+   - wybór ćwiczenia i metryki (wszystkie liczone **wyłącznie** z serii `IsCompleted && !IsWarmup`; pomijać `r <= 0` w 1RM; `w == 0` dozwolone dla ćwiczeń z masą ciała): **max ciężar**, **szacowany 1RM** (wzór Epleya: `w * (1.0 + r / 30.0)` dla `r > 1`, `w` dla `r == 1`), **objętość robocza** (suma `ciężar * powtórzenia`),
+   - 1 punkt na ukończoną sesję na osi X (sortowane po `FinishedAtUtc`), bezpieczna obsługa 0 i 1 punktu bez dzielenia przez zero,
+   - własny lekki wykres liniowy oparty na `GraphicsView` (`IDrawable`) — bez zoomu, tooltipów i ciężkich bibliotek wykresów (linia, etykiety min/max osi Y, skrajne daty),
+   - karta rekordów (PR) i lista ukończonych sesji (podgląd szczegółów jako prosta strona `SessionDetailPage` lub modal + usuwanie z potwierdzeniem).
+6. **Ustawienia i kopia zapasowa:**
+   - domyślny czas przerwy, przełączniki wibracji i `KeepScreenOn`,
+   - **eksport/import JSON:** koperta `{ schemaVersion, appVersion, exportedAtUtc, ... }` z danymi bazy; import działa jako **atomowe nadpisanie całej bazy w jednej transakcji SQLite** (brak kolizji ID i duplikatów bez potrzeby `Guid` i logiki scalania) po pełnej walidacji schematu/referencji i potwierdzeniu użytkownika; import jest zablokowany podczas aktywnej sesji; `FilePicker` na Androidzie używa fallbacku MIME `*/*` dla `.json`,
+   - **eksport CSV (pod polski Excel):** UTF-8 z BOM, separator `;`, cytowanie RFC 4180, neutralizacja formuł (`'` przed prefiksem `=+-@`), 1 wiersz = 1 ukończona seria (`DataUtc`, `Plan`, `Cwiczenie`, `Partia`, `CiezarKg`, `Powtorzenia`, `Rozgrzewka`, `Notatki`),
+   - udostępnianie i wybór pliku przez natywne `Share` / `FilePicker`.
+
+### Kontrakt danych SQLite i relacje
+- `sqlite-net-pcl` nie wymusza `FOREIGN KEY` ani kaskad, dlatego reguły integralności realizuje `DatabaseService` w transakcjach:
+  - **Usuwanie ćwiczenia (`ExerciseEntity`):** soft-delete (`IsArchived = true`), jeśli ćwiczenie występuje w dowolnym `PlanExerciseEntity` lub `WorkoutSetEntity` (ukryte w wyborze nowych ćwiczeń, nadal widoczne w historii i na wykresach); fizyczne usunięcie tylko gdy nieużywane.
+  - **Usuwanie planu (`WorkoutPlanEntity`):** usuwa powiązane `PlanExerciseEntity`, ustawia `PlanId = null` w `WorkoutSessionEntity` (historia zachowuje `PlanNameSnapshot`).
+  - **Usuwanie sesji (`WorkoutSessionEntity`):** usuwa sesję wraz z powiązanymi `WorkoutSetEntity` w jednej transakcji.
+- **Znaczniki czasu i kolejność:** `StartedAtUtc` i `FinishedAtUtc` zapisywane w UTC (`DateTimeOffset`); `SortOrder` na `PlanExerciseEntity` oraz `ExerciseOrder`/`SetOrder` na `WorkoutSetEntity`.
+- **Enum partii mięśniowych:** stabilne angielskie klucze bez diakrytyków w kodzie/bazie (np. `Chest`, `Back`, `Legs`), polskie etykiety wyłącznie w warstwie prezentacji.
+- **Metadane schematu i seed:** tabela metadanych w SQLite (`SchemaVersion`, `SeedCompleted`) — nie w `Preferences`, żeby była spójna z backupem JSON; `SeedKey` na ćwiczeniach startowych; inicjalizacja chroniona przez `SemaphoreSlim`; plik bazy w `FileSystem.AppDataDirectory`.
 
 ### Architektura i pakiety
-- .NET MAUI (utworzone w Visual Studio 2026; użyj SDK i targetów z pliku `.csproj`).
-- MVVM z `CommunityToolkit.Mvvm` (`ObservableObject`, `[ObservableProperty]`, `[RelayCommand]`).
-- Baza lokalna: `sqlite-net-pcl` (zweryfikuj potrzebę `SQLitePCLRaw.bundle_green` dla targetów mobilnych).
-- Zero backendu, zero kont, zero API LLM, zero uprawnień aparatu/internetu (tylko `VIBRATE` na Androidzie).
-- Encje SQLite w `Models/`: `ExerciseEntity`, `WorkoutPlanEntity`, `PlanExerciseEntity`, `WorkoutSessionEntity`, `WorkoutSetEntity`.
-- Serwisy w `Services/`: `IDatabaseService`, `IProgressCalculator`, `IRestTimerService`, `ISettingsService`, `IBackupService`.
-- Nawigacja `AppShell`: 4 zakładki (**Trening**, **Plany**, **Progres**, **Ustawienia**).
+- .NET MAUI (.NET 10, utworzone w Visual Studio 2026; targety użytkowe: Android/iOS; `maccatalyst`/`windows` w `.csproj` opcjonalnie do lokalnego dev buildu, poza zakresem akceptacji mobilnej).
+- Przed pierwszym użyciem na telefonie zmienić placeholder `ApplicationId` (`com.companyname.setflow`) — późniejsza zmiana odcina aplikację od lokalnej bazy SQLite.
+- `MauiXamlInflator=SourceGen` jest włączony w `.csproj` — stosować skompilowane bindowania `x:DataType`.
+- **Wydzielenie `SetFlow.Core` (`net10.0`, bez MAUI):** modele/DTO (czyste klasy bez zależności MAUI), `ProgressCalculator`, `RestTimerService` (z `TimeProvider` i `IVibrationService`), helper parsowania `kg`. Dzięki temu `SetFlow.Tests` (xUnit, `net10.0`) testuje logikę bez referencjonowania `<OutputType>Exe</OutputType>` z `SetFlow.csproj`.
+- MVVM z `CommunityToolkit.Mvvm` (`ObservableObject`, `[ObservableProperty]`, `[RelayCommand]`). Nie dodawać `CommunityToolkit.Maui` bez osobnej decyzji.
+- Baza lokalna: `sqlite-net-pcl` (zweryfikować potrzebę `SQLitePCLRaw.bundle_green`, build `Release`/AOT i 16 KB page size dla Androida 15+).
+- Zero backendu, zero kont, zero API LLM, zero uprawnień aparatu/internetu (usunąć z szablonu `AndroidManifest.xml` uprawnienia `INTERNET` i `ACCESS_NETWORK_STATE`, dodać `VIBRATE` oraz ustawić `android:allowBackup="false"`).
+- Encje w `Models/`: `ExerciseEntity`, `WorkoutPlanEntity`, `PlanExerciseEntity`, `WorkoutSessionEntity`, `WorkoutSetEntity`, `AppMetadataEntity`.
+- Serwisy (minimalna liczba interfejsów zgodna z `AGENTS.md`): interfejsy tylko tam, gdzie separują platformę/IO lub testy (`IDatabaseService`, `ISettingsService`, `IRestTimerService`, `IVibrationService`); `ProgressCalculator` i `BackupService` jako zwykłe klasy (chyba że pojawi się realna potrzeba mockowania).
+- Nawigacja `AppShell`: 4 zakładki (**Trening**, **Plany**, **Progres**, **Ustawienia**); rejestracja tras podstron w `AppShell.xaml.cs` (`Routing.RegisterRoute`).
+
+### Rozważone alternatywy
+- **Wibracja w tle przez powiadomienia lokalne / Foreground Service:** odrzucono w MVP, aby utrzymać politykę „tylko `VIBRATE`” bez `POST_NOTIFICATIONS` i dodatkowego kodu platformowego; zamiast tego `KeepScreenOn` + przeliczenie po `Window.Resumed`.
+- **Merge/upsert po `Guid` przy imporcie JSON:** odrzucono w MVP na rzecz atomowego nadpisania całej bazy w jednej transakcji (prostsze, zero kolizji ID i duplikatów dla aplikacji jednoosobowej).
+- **EF Core SQLite / zewnętrzna biblioteka wykresów:** odrzucono ze względu na narzut i rozmiar; wystarczą `sqlite-net-pcl` i `GraphicsView` (`IDrawable`).
+- **Drag-and-drop kolejności ćwiczeń:** odrzucono na rzecz przycisków góra/dół (stabilniejsze na Android/iOS).
+
+### Ryzyka i ograniczenia
+- Na iOS i Android (Doze) timer nie zawibruje przy zgaszonym ekranie w kieszeni — użytkownik musi polegać na `KeepScreenOn` lub odczytać stan po powrocie do aplikacji.
+- Plik backupu JSON nie jest szyfrowany (świadomy wybór offline na własny użytek).
+- Na części polskich klawiatur Android/iOS `Keyboard.Numeric` może ukrywać przecinek lub kropkę — wymagany test ręczny w T12.
+- Zmiana `ApplicationId` po zapisaniu prawdziwych treningów odetnie dostęp do istniejącego pliku bazy.
 
 ### Taski (T01–T12)
-- T01: Pakiety NuGet, struktura folderów (`Models/`, `Services/`, `ViewModels/`, `Views/`, `Controls/`), `AppShell` z 4 zakładkami.
-- T02: Style w `Resources/Styles` (spójny, kontrastowy motyw pod siłownię) + uprawnienie `VIBRATE` (Android).
-- T03: Encje SQLite, enumy partii mięśniowych, DTO dla wykresów i podpowiedzi poprzednich serii.
-- T04: `DatabaseService` (CRUD, relacje, seed ~20 ćwiczeń po polsku, wznawianie nieukończonej sesji).
-- T05: `ProgressCalculator` (objętość robocza, 1RM Epleya, PR, dane do wykresu) + `SettingsService` (`Preferences`).
-- T06: `RestTimerService` (baza `targetEndTimeUtc`, obsługa `OnResume`, `-15 s`, `+30 s`, pauza, wibracja).
-- T07: `PlansPage`, `PlanEditorPage`, `ExercisesPage` (zarządzanie planami, kolejnością ćwiczeń i bazą ćwiczeń).
-- T08: `WorkoutPage` (aktywny trening, szybki start, podpowiedź ostatniego wyniku, serie, timer, `KeepScreenOn`).
-- T09: `LineChartDrawable` (`GraphicsView`) + `ProgressPage` (wykresy, PR, lista i podgląd historii sesji).
-- T10: `SettingsPage` + `BackupService` (eksport/import JSON, eksport CSV, opcje timera i ekranu).
-- T11: Spięcie DI/tras w `MauiProgram.cs` i `AppShell.xaml` + testy xUnit (`ProgressCalculator`, `RestTimerService`).
-- T12: Stany puste (*empty states*), potwierdzenia usuwania, wygodna klawiatura numeryczna i weryfikacja `dotnet build`/`dotnet test`.
+Pełne kryteria odbioru i kolejność wykonania znajdują się w `TASKA.md`.
+- T01: Pakiety NuGet, projekt `SetFlow.Core` (`net10.0`), struktura folderów, `AppShell` z 4 zakładkami i placeholderami.
+- T02: Style w `Resources/Styles` (wysokokontrastowy motyw pod siłownię, kolory ikony/splasha), `ApplicationId`, `AndroidManifest.xml` (usunąć `INTERNET`/`ACCESS_NETWORK_STATE`, dodać `VIBRATE`, `allowBackup="false"`).
+- T03: Encje SQLite (`+ AppMetadataEntity`, `IsArchived`, `PlanNameSnapshot`, `SortOrder`, `SeedKey`, UTC), stabilny enum partii mięśniowych, DTO i helper parsowania `kg`.
+- T04: `DatabaseService` (CRUD, ręczna integralność referencyjna w transakcjach, `SemaphoreSlim`, `SchemaVersion` + `SeedCompleted`, seed ~20 ćwiczeń, maks. 1 nieukończona sesja).
+- T05: `ProgressCalculator` (objętość, 1RM Epleya `30.0`, PR, podpowiedź `Ostatnio:`, dane wykresu) + `SettingsService` (`Preferences`).
+- T06: `RestTimerService` (`TimeProvider`, `IVibrationService`, persystencja stanu, maszyna stanów, `-15 s`, `+30 s`, pauza) + podpięcie `Window.Resumed` w `App.xaml.cs`.
+- T07: `PlansPage`, `PlanEditorPage` (kolejność góra/dół), `ExercisesPage` (soft-delete + potwierdzenia `DisplayAlertAsync`).
+- T08: `WorkoutPage` (aktywny trening, szybki start, obsługa istniejącej aktywnej sesji, podpowiedź `Ostatnio:`, serie, timer, `KeepScreenOn` z resetem).
+- T09: `LineChartDrawable` (`GraphicsView`, obsługa 0/1 punktu) + `ProgressPage` (wykresy, PR, lista i `SessionDetailPage`/modal, usuwanie z potwierdzeniem `DisplayAlertAsync`).
+- T10: `SettingsPage` + `BackupService` (atomowy import/eksport JSON z `schemaVersion`, eksport CSV pod polski Excel, fallback MIME `*/*`).
+- T11: Finalna weryfikacja DI/tras (`MauiProgram.cs`, `AppShell.xaml.cs`, `App.xaml.cs`) + testy xUnit `SetFlow.Tests` (`ProgressCalculator`, `RestTimerService`, parser `kg`, round-trip backupu JSON).
+- T12: *Empty states*, weryfikacja `Keyboard.Numeric` (przecinek/kropka) na Android/iOS, spójność stylów, smoke build `Release` dla `sqlite-net-pcl` i testy E2E.

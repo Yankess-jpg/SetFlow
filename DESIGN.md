@@ -23,6 +23,8 @@ Zero czystej czerni `#000000`, zero neonowych poświat, zero emoji w nawigacji i
 - `AccentBlue`: `#60A5FA` — partia/plan (np. Nogi)
 - `AccentCoral`: `#FB7185` — barki/core, akcja usuwania, alert końca przerwy
 
+
+
 ## 2. Typografia
 - Tekst UI: czysta czcionka sans-serif (`Inter` / `Geist`, a jeśli brak plików TTF — domyślny font systemowy bez pogrubień ozdobnych).
 - Liczby KPI, timery, ciężary, powtórzenia, daty osi i liczniki: `JetBrains Mono` / `Geist Mono` (lub systemowy monospace z równymi szerokościami cyfr).
@@ -81,3 +83,10 @@ Zero czystej czerni `#000000`, zero neonowych poświat, zero emoji w nawigacji i
 - Przy wyborze trudności serii (6–10) dodajemy krótki opis słowny obok liczby (np. `7 — umiarkowanie`, `8 — ciężko`, `9 — bardzo ciężko`, `10 — na maksimum`).
 - Na ekranie treningu nie ściskamy więcej niż 4 kolumn w jednym wierszu: informacja `Ostatnio: ...` idzie ponad wierszem lub pod numerem serii, a opcjonalna trudność/zapas i notatka pod spodem.
 - W ustawieniu *Tryb wysiłku* nazwy opcji to: `Wyłączony`, `Trudność serii (skala 6–10)` oraz `Zapas powtórzeń (ile jeszcze w zapasie)`.
+
+
+
+## 8. Identyfikacja wizualna — Repbase (v2.2.0)
+- **Nazwa wyświetlana:** `Repbase` (małe `b`, spójnie z logotypem `repBase2.jpeg`).
+- **Sygnet:** dwie równoległe, łamane kreski (`#F2F2F3`) oraz pojedyncza szmaragdowa kropka (`#34D399`) na matowym tle (`#0F0F10`), bez poświaty, cieni i gradientów.
+- **Zasoby:** `Resources/AppIcon/appicon.svg`, `appiconfg.svg`, `Resources/Splash/splash.svg` oraz baner `docs/assets/repbase-banner.jpeg`.

@@ -1,5 +1,5 @@
 <Solution>
+  <Project Path="Repbase/Repbase.csproj" />
   <Project Path="Repbase.Core/Repbase.Core.csproj" />
   <Project Path="Repbase.Tests/Repbase.Tests.csproj" />
-  <Project Path="Repbase/Repbase.csproj" />
 </Solution>

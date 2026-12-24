@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Repbase.ViewModels"
+             x:Class="Repbase.Views.SessionDetailPage"
+             x:DataType="vm:SessionDetailViewModel"
+             Shell.NavBarIsVisible="True"
+             Shell.TabBarIsVisible="False"
+             Title="{Binding Title}">
+    <ScrollView>
+        <VerticalStackLayout Style="{StaticResource PageSectionsLayout}">
+            <!-- Data i akcja usunięcia treningu -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                    <Label Text="{Binding Title}"
+                           Style="{StaticResource PageTitle}"
+                           LineBreakMode="TailTruncation" />
+                    <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
+                        <Path Data="{StaticResource IconCalendarData}"
+                              Style="{StaticResource IconPath}"
+                              WidthRequest="14"
+                              HeightRequest="14" />
+                        <Label Text="{Binding DateText}"
+                               Style="{StaticResource MonoLabel}"
+                               FontSize="12"
+                               TextColor="{StaticResource TextSecondary}" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+                <Border Grid.Column="1"
+                        Style="{StaticResource IconButtonDanger}"
+                        Stroke="{StaticResource BorderHairlineBrush}"
+                        StrokeThickness="1"
+                        BackgroundColor="{StaticResource BgSurface}"
+                        SemanticProperties.Description="Usuń ten trening"
+                        ToolTipProperties.Text="Usuń trening">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding DeleteSessionCommand}" />
+                    </Border.GestureRecognizers>
+                    <Path Data="{StaticResource IconTrashData}" Style="{StaticResource IconPathDanger}" />
+                </Border>
+            </Grid>
+
+            <!-- Podsumowanie treningu -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <Border Grid.Column="0" Style="{StaticResource SectionCardBorder}" Padding="14,12">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Zrobione serie" Style="{StaticResource FieldLabel}" />
+                        <Label Text="{Binding CompletedSetsText}" Style="{StaticResource MonoLabel}" FontSize="22" FontAttributes="Bold" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource SectionCardBorder}" Padding="14,12">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Łączny ciężar" Style="{StaticResource FieldLabel}" />
+                        <Label Text="{Binding VolumeText}" Style="{StaticResource MonoLabel}" FontSize="22" FontAttributes="Bold" />
+                        <Label Text="Bez rozgrzewki" Style="{StaticResource HintLabel}" FontSize="11" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <!-- Notatka do treningu -->
+            <Border Style="{StaticResource SectionCardBorder}" IsVisible="{Binding HasSessionNotes}">
+                <VerticalStackLayout Spacing="6">
+                    <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
+                        <Path Data="{StaticResource IconNoteData}"
+                              Style="{StaticResource IconPathPrimary}"
+                              WidthRequest="15"
+                              HeightRequest="15" />
+                        <Label Text="Notatka do treningu" Style="{StaticResource SectionTitleLabel}" />
+                    </HorizontalStackLayout>
+                    <Label Text="{Binding SessionNotes}"
+                           FontSize="13"
+                           TextColor="{StaticResource TextSecondary}"
+                           LineBreakMode="WordWrap" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Ćwiczenia w treningu -->
+            <VerticalStackLayout Style="{StaticResource SectionStackLayout}">
+                <Label Text="Wykonane ćwiczenia" Style="{StaticResource SectionTitleLabel}" Margin="2,0,0,0" />
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Groups}" Spacing="12">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SessionDetailExerciseGroup">
+                            <Border Style="{StaticResource SectionCardBorder}" Padding="14">
+                                <VerticalStackLayout Spacing="10">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" VerticalOptions="Center">
+                                        <Ellipse Grid.Column="0" WidthRequest="7" HeightRequest="7" Fill="{Binding AccentBrush}" VerticalOptions="Center" />
+                                        <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                            <Label Text="{Binding Name}"
+                                                   FontFamily="OpenSansSemibold"
+                                                   FontSize="15"
+                                                   TextColor="{StaticResource TextPrimary}" />
+                                            <HorizontalStackLayout Spacing="5" IsVisible="{Binding HasNotes}" VerticalOptions="Center">
+                                                <Path Data="{StaticResource IconNoteData}"
+                                                      Style="{StaticResource IconPath}"
+                                                      WidthRequest="12"
+                                                      HeightRequest="12" />
+                                                <Label Text="{Binding Notes}"
+                                                       Style="{StaticResource HintLabel}"
+                                                       FontSize="11"
+                                                       LineBreakMode="WordWrap" />
+                                            </HorizontalStackLayout>
+                                        </VerticalStackLayout>
+                                        <Label Grid.Column="2"
+                                               Text="{Binding MuscleGroupName}"
+                                               Style="{StaticResource HintLabel}"
+                                               FontSize="11" />
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="36,*,Auto" ColumnSpacing="8">
+                                        <Label Grid.Column="0" Text="Seria" Style="{StaticResource ColumnHeaderLabel}" HorizontalTextAlignment="Center" />
+                                        <Label Grid.Column="1" Text="Ciężar i powtórzenia" Style="{StaticResource ColumnHeaderLabel}" />
+                                        <Label Grid.Column="2" Text="Status" Style="{StaticResource ColumnHeaderLabel}" HorizontalTextAlignment="End" />
+                                    </Grid>
+
+                                    <BoxView Style="{StaticResource HairlineSeparator}" />
+
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sets}" Spacing="8">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:SessionDetailSetRow">
+                                                <VerticalStackLayout Spacing="3">
+                                                    <Grid ColumnDefinitions="36,*,Auto" ColumnSpacing="8" VerticalOptions="Center">
+                                                        <Border Grid.Column="0"
+                                                                Style="{StaticResource ChipBorder}"
+                                                                Padding="0"
+                                                                HeightRequest="30"
+                                                                SemanticProperties.Description="{Binding BadgeSemanticText}">
+                                                            <Label Text="{Binding BadgeText}"
+                                                                   TextColor="{Binding BadgeColor}"
+                                                                   Style="{StaticResource MonoLabel}"
+                                                                   FontSize="12"
+                                                                   HorizontalTextAlignment="Center"
+                                                                   VerticalTextAlignment="Center" />
+                                                        </Border>
+                                                        <HorizontalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center">
+                                                            <Label Text="{Binding ValueText}"
+                                                                   Style="{StaticResource MonoLabel}"
+                                                                   FontSize="14"
+                                                                   VerticalOptions="Center" />
+                                                            <Border Style="{StaticResource ChipBorder}"
+                                                                    Padding="6,2"
+                                                                    IsVisible="{Binding HasEffort}"
+                                                                    VerticalOptions="Center">
+                                                                <Label Text="{Binding EffortBadgeText}"
+                                                                       TextColor="{Binding EffortBadgeColor}"
+                                                                       FontFamily="{StaticResource MonoFont}"
+                                                                       FontSize="10" />
+                                                            </Border>
+                                                        </HorizontalStackLayout>
+                                                        <Path Grid.Column="2"
+                                                              Data="{StaticResource IconCheckData}"
+                                                              Style="{StaticResource IconPath}"
+                                                              Stroke="{Binding StatusIconBrush}"
+                                                              WidthRequest="16"
+                                                              HeightRequest="16"
+                                                              IsVisible="{Binding IsCompleted}"
+                                                              SemanticProperties.Description="Seria zrobiona" />
+                                                        <Label Grid.Column="2"
+                                                               Text="—"
+                                                               TextColor="{StaticResource TextMuted}"
+                                                               Style="{StaticResource MonoLabel}"
+                                                               FontSize="12"
+                                                               HorizontalTextAlignment="End"
+                                                               IsVisible="{Binding IsCompleted, FallbackValue=False}"
+                                                               SemanticProperties.Description="Seria nieukończona">
+                                                            <Label.Triggers>
+                                                                <DataTrigger TargetType="Label" Binding="{Binding IsCompleted}" Value="True">
+                                                                    <Setter Property="IsVisible" Value="False" />
+                                                                </DataTrigger>
+                                                                <DataTrigger TargetType="Label" Binding="{Binding IsCompleted}" Value="False">
+                                                                    <Setter Property="IsVisible" Value="True" />
+                                                                </DataTrigger>
+                                                            </Label.Triggers>
+                                                        </Label>
+                                                    </Grid>
+                                                    <Label Text="{Binding Note}"
+                                                           Margin="44,0,0,0"
+                                                           Style="{StaticResource HintLabel}"
+                                                           FontSize="11"
+                                                           IsVisible="{Binding HasNote}" />
+                                                </VerticalStackLayout>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

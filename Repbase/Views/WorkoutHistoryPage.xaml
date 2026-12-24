@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Repbase.ViewModels"
+             x:Class="Repbase.Views.WorkoutHistoryPage"
+             x:DataType="vm:WorkoutHistoryViewModel"
+             Shell.NavBarIsVisible="True"
+             Shell.TabBarIsVisible="False"
+             Title="Historia treningów">
+    <ScrollView>
+        <VerticalStackLayout Padding="16,16,16,24" Spacing="12">
+            <!-- Stan pusty -->
+            <Border Style="{StaticResource SectionCardBorder}" IsVisible="{Binding HasNoSessions}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Brak ukończonych treningów" FontFamily="OpenSansSemibold" FontSize="15" TextColor="{StaticResource TextPrimary}" />
+                    <Label Text="Rozpocznij pierwszy trening i oznacz wykonane serie, aby pojawił się w historii." Style="{StaticResource HintLabel}" />
+                    <Button Text="Przejdź do treningu"
+                            Style="{StaticResource PrimaryButton}"
+                            Command="{Binding GoToWorkoutCommand}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Lista sesji -->
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding CompletedSessions}" Spacing="10">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SessionHistoryItem">
+                        <Border Style="{StaticResource SectionCardBorder}" Padding="14,12">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnSessionTapped" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                                <Ellipse Grid.Column="0" WidthRequest="6" HeightRequest="6" Fill="{Binding AccentBrush}" VerticalOptions="Center" />
+                                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                    <Label Text="{Binding Title}" FontFamily="OpenSansSemibold" FontSize="15" TextColor="{StaticResource TextPrimary}" />
+                                    <Label Text="{Binding DateText}" Style="{StaticResource MonoLabel}" FontSize="11" TextColor="{StaticResource TextMuted}" />
+                                    <Label Text="{Binding SummaryText}" Style="{StaticResource MonoLabel}" FontSize="12" TextColor="{StaticResource TextSecondary}" />
+                                </VerticalStackLayout>
+                                <Border Grid.Column="2"
+                                        Style="{StaticResource IconButtonDanger}"
+                                        SemanticProperties.Description="Usuń trening"
+                                        ToolTipProperties.Text="Usuń trening">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnDeleteSessionTapped" />
+                                    </Border.GestureRecognizers>
+                                    <Path Data="{StaticResource IconTrashData}" Style="{StaticResource IconPathDanger}" />
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

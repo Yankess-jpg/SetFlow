@@ -379,23 +379,23 @@ Lokalna aplikacja mobilna offline (Android/iOS) do śledzenia treningów siłowy
 
 ## v2.2.0: Pełne przejście na Repbase, logo i stabilizacja
 
-### - [ ] T32 — Dokumentacja `Repbase v2.2.0`
+### - [x] T32 — Dokumentacja `Repbase v2.2.0`
 - **Zakres:** dopisanie `U1`–`U4` i sekcji `v2.2.0` w `TASKA.md`, aktualizacja `SPEC.md` (hub `Progres` + 4 podstrony, `ExercisePickerPage`, pełna nazwa/identyfikatory `Repbase`), `DESIGN.md` sekcja 8, `AGENTS.md` oraz `README.md` (z banerem `docs/assets/repbase-banner.jpeg` i instrukcją migracji danych z `SetFlow v2.1.0` przez JSON).
 - **Done gdy:** dokumentacja odzwierciedla stan kodu oraz przejście na `Repbase v2.2.0`.
 
-### - [ ] T33 — Logo SVG, splash screen i widoczny rebrand UI na `Repbase`
+### - [x] T33 — Logo SVG, splash screen i widoczny rebrand UI na `Repbase`
 - **Zakres:** konfiguracja `appicon.svg`, `appiconfg.svg`, `splash.svg` (tło `#0F0F10`, opcjonalnie baner/znak w `SettingsPage`), zmiana `<ApplicationTitle>` na `Repbase`, podbicie wersji do `2.2.0` (`ApplicationVersion: 4`), podmiana wszystkich widocznych napisów `SetFlow` w UI, alertach, tytułach okien, powiadomieniach timera i nazwach kanału Androida oraz prefiks `repbase-` dla nowych eksportów JSON/CSV (z pełną kompatybilnością importu `setflow-*.json`, `v1`/`v2`).
 - **Done gdy:** cała warstwa widoczna dla użytkownika używa spójnego brandingu `Repbase` i nowych logo SVG.
 
-### - [ ] T34 — Pełny rename techniczny (`SetFlow` → `Repbase`)
+### - [x] T34 — Pełny rename techniczny (`SetFlow` → `Repbase`)
 - **Zakres:** zmiana `ApplicationId` na `pl.repbase.tracker`, pliku bazy SQLite na `repbase.db3`, kluczy Preferences/kanałów powiadomień zawierających `setflow`, przeniesienie `git mv` plików/folderów (`SetFlow.sln`, `SetFlow/`, `SetFlow.Core/`, `SetFlow.Tests/` → `Repbase.*`), zamiana wszystkich `namespace`, `using`, `x:Class`, `clr-namespace:`, wpisów w `AndroidManifest.xml`, `Info.plist`, `Package.appxmanifest`, `ProjectReference`, wyczyszczenie `bin/` i `obj/` oraz sprawdzenie wyszukiwaniem pozostałości `setflow` (zostają wyłącznie obsługa importu kopii z `SetFlow v2.1.0` oraz archiwalne wzmianki w `TASKA.md`/changelogu).
 - **Done gdy:** `dotnet build -f net10.0-android`, `dotnet build -f net10.0-windows10.0.19041.0` i `dotnet test Repbase.Tests/Repbase.Tests.csproj` przechodzą bez błędów.
 
-### - [ ] T35 — Spójność `SettingsPage` i `SessionDetailPage` z `Icons.xaml`
+### - [x] T35 — Spójność `SettingsPage` i `SessionDetailPage` z `Icons.xaml`
 - **Zakres:** przegląd `SettingsPage` i `SessionDetailPage` pod kątem `Icons.xaml`, `IconButton*`, `SemanticProperties.Description`, `ToolTipProperties.Text`, braku skrótów z sekcji 7 `DESIGN.md`, braku bezpośrednich rzutowań `OnPlatform<string>` oraz dodanie w `SettingsPage` dyskretnej stopki (`Repbase 2.2.0 · Lokalna baza offline` + krótka informacja o imporcie kopii z `SetFlow`).
 - **Done gdy:** wszystkie ekrany trzymają jednolity styl `DESIGN.md` + `Icons.xaml`.
 
-### - [ ] T36 — Usunięcie ostrzeżeń `MVVMTK0045` (`partial` property pod WinRT/AOT)
+### - [x] T36 — Usunięcie ostrzeżeń `MVVMTK0045` (`partial` property pod WinRT/AOT)
 - **Zakres:** migracja pól `[ObservableProperty]` w ViewModelach na składnię `partial` property bez zmiany logiki ani nazw bindowań XAML.
 - **Done gdy:** buildy Windows i Android kończą się bez ostrzeżeń `MVVMTK0045` i bez błędów.
 

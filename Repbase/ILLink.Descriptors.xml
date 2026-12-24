@@ -1,0 +1,12 @@
+<linker>
+  <assembly fullname="Repbase.Core">
+    <type fullname="Repbase.Core.Models.ExerciseEntity" preserve="all" />
+    <type fullname="Repbase.Core.Models.WorkoutPlanEntity" preserve="all" />
+    <type fullname="Repbase.Core.Models.PlanExerciseEntity" preserve="all" />
+    <type fullname="Repbase.Core.Models.WorkoutSessionEntity" preserve="all" />
+    <type fullname="Repbase.Core.Models.WorkoutSetEntity" preserve="all" />
+    <type fullname="Repbase.Core.Models.BodyMeasurementEntity" preserve="all" />
+    <type fullname="Repbase.Core.Models.AppMetadataEntity" preserve="all" />
+    <type fullname="Repbase.Core.Services.DatabaseService/TableColumnInfo" preserve="all" />
+  </assembly>
+</linker>

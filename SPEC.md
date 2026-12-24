@@ -1,4 +1,4 @@
-Jesteś starszym programistą .NET MAUI (C#, XAML, MVVM). Budujemy w pełni lokalną (offline) aplikację mobilną (Android/iOS) na własny użytek: **SetFlow — tracker treningów / siłowni**. Cały interfejs i nazwy startowych ćwiczeń są w języku polskim.
+Jesteś starszym programistą .NET MAUI (C#, XAML, MVVM). Budujemy w pełni lokalną (offline) aplikację mobilną (Android/iOS) na własny użytek: **Repbase** *(dawniej **SetFlow**)* — tracker treningów na siłownię. Cały interfejs jest w języku polskim.
 
 ### Funkcje MVP
 1. **Baza ćwiczeń:** na start jednorazowy seed ~20 popularnych ćwiczeń po polsku (klucz partii mięśniowej, nazwa, opcjonalne notatki, `SeedKey`); użytkownik może dodawać, edytować i usuwać/archiwizować własne ćwiczenia.
@@ -113,3 +113,26 @@ Pełne kryteria odbioru i kolejność wykonania znajdują się w `TASKA.md`.
 - **Migracja istniejących danych:** nie usuwamy automatycznie ćwiczeń już powiązanych z istniejącymi planami lub historią sesji. W `Ustawieniach` / `ExercisesPage` można opcjonalnie usunąć nieużywane pozycje.
 - **Przebudowa czytelności UI:** każdy ekran ma wyraźny podział na podpisane sekcje, jawne etykiety pól i kolumn, mniej informacji naraz na pierwszym planie oraz jeden oczywisty następny krok (szczególnie przy pustym pierwszym uruchomieniu).
 - **Język zrozumiały dla początkujących:** w widocznym UI rezygnujemy z żargonu i skrótów siłowych na rzecz pełnych polskich nazw oraz krótkich podpowiedzi zgodnie z sekcją 7 w `DESIGN.md` (m.in. `Rekord życiowy`, `Maks na 1 powtórzenie`, `Łączny ciężar`, `Trudność serii`, `Zapas powtórzeń`, `Dni z rzędu`, `Tygodnie z celem`).
+
+## Aktualizacja architektury (U1–U4) i rebrand v2.2.0 (Repbase)
+
+### Stan UI po krokach U1–U4 (wydanie `v2.1.0`)
+- **Wspólne ikony wektorowe (`Resources/Styles/Icons.xaml`):** cienkie ikony liniowe zapisane jako `x:String` (bez współdzielenia instancji `PathGeometry`), używane ze stylami `IconButton*` / `IconPath*` oraz obowiązkowymi opisami `SemanticProperties.Description` i `ToolTipProperties.Text`. Zasób `MonoFont` (`OnPlatform<string>`) jest przypisywany wyłącznie przez `SetDynamicResource`, bez bezpośredniego rzutowania na `string`.
+- **Zakładka `Progres` jako czysty hub (`ProgressPage`):** pokazuje 4 karty kategorii z podsumowaniem na żywo i nawigacją Shell do osobnych podstron:
+  - `ExerciseProgressPage` (`exerciseprogress`) — wykres siły i rekord życiowy dla wybranego ćwiczenia,
+  - `BodyMetricsPage` (`bodymetrics`) — waga i obwody ciała, wykres, formularz dodawania/edycji w nakładce i lista wpisów,
+  - `ActivityCalendarPage` (`activitycalendar`) — dni z rzędu, tygodnie z celem, mapa aktywności i kalendarz miesiąca,
+  - `WorkoutHistoryPage` (`workouthistory`) — lista ukończonych sesji z przejściem do szczegółów (`SessionDetailPage`) i usuwaniem z potwierdzeniem.
+- **Plany, ćwiczenia i współdzielony wybór ćwiczenia:**
+  - `PlansPage` pokazuje karty planów z podsumowaniem liczby ćwiczeń i serii, datą ostatniego wykonania i przyciskiem `Rozpocznij`, stan pusty z krótkim wyjaśnieniem oraz kartę nawigacyjną do `ExercisesPage`.
+  - `ExercisesPage` ma wyszukiwarkę, filtry partii ciała z licznikami i przełącznik układu (`Według partii` / `Alfabetycznie (A–Z)`). Dodawanie i edycja odbywają się na osobnej stronie `ExerciseEditorPage` (`exerciseeditor`) z wyborem partii ciała chipami.
+  - `ExercisePickerPage` / `ExercisePickerService` to jeden współdzielony modal używany w `PlanEditorPage` i `WorkoutPage`: wyszukiwanie, filtry partii ciała, szybka karta tworzenia przy braku dokładnego dopasowania oraz stały przycisk `+ Wpisz własne ćwiczenie` zapisujący nowe ćwiczenie globalnie przez `GetOrCreateExerciseAsync`.
+  - `PlanEditorPage` dzieli się na sekcję planu oraz czytelne karty ćwiczeń ze stepperami liczby serii i chipami przerwy (`60 / 90 / 120 / 180` sekund).
+- **Ekran `Trening` (`WorkoutPage`):**
+  - Stan startu rozdziela kartę `Wznów trening` (widoczną, gdy istnieje wcześniejsza nieukończona sesja), przycisk `Szybki trening` oraz listę zapisanych planów.
+  - Aktywny trening ma stały kompaktowy górny pasek (nazwa, zegar czasu trwania w monospace, postęp serii, łączny ciężar, przycisk `Zakończ`), pasek `Przerwa` (widoczny wyłącznie podczas odliczania lub pauzy), karty ćwiczeń z maksymalnie 4 kolumnami (`Seria`, `Ciężar (kg)`, `Powtórzenia`, `Zrobione`), rozwijane szczegóły serii (`Rozgrzewka`, `Trudność serii` / `Zapas powtórzeń` z opisem słownym, notatka serii, kosz) oraz modale notatki technicznej ćwiczenia i podsumowania sesji.
+
+### Docelowa identyfikacja Repbase (`v2.2.0`, realizacja w `T33`–`T37`)
+- **Nazwa i pisownia:** `Repbase` (małe `b`); wersja `SetFlow v2.1.0` pozostaje w GitHub Releases jako archiwum.
+- **Identyfikatory docelowe:** `ApplicationId` = `pl.repbase.tracker`, plik bazy = `repbase.db3`, rozwiązanie/projekty/namespace'y = `Repbase`, `Repbase.Core`, `Repbase.Tests` (przenoszone w `T34`).
+- **Kopie zapasowe i migracja danych:** nowe eksporty JSON/CSV używają prefiksu `repbase-` i metadanych `Repbase`. Import JSON pozostaje w pełni zgodny ze starszymi plikami `setflow-*.json` (`schemaVersion` `1` i `2`), co pozwala przenieść wszystkie dane z `SetFlow v2.1.0` do `Repbase v2.2.0` (obie aplikacje mają różne `ApplicationId`, więc mają oddzielne lokalne bazy SQLite).

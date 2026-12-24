@@ -1,4 +1,4 @@
-# DESIGN.md — SetFlow (Crafted Dark UI)
+# DESIGN.md — Repbase (Crafted Dark UI, dawniej SetFlow)
 
 Estetyka: matowy, warstwowy grafit (inspiracja: Ember / Linear dark dashboard).
 Zero czystej czerni `#000000`, zero neonowych poświat, zero emoji w nawigacji i etykietach, zero ciężkich cieni (`Shadow`).
@@ -39,7 +39,7 @@ Zero czystej czerni `#000000`, zero neonowych poświat, zero emoji w nawigacji i
 - Obramowanie: `StrokeThickness="1"`, `Stroke="{StaticResource BorderHairline}"` (zamiast `Shadow`).
 - Karty KPI w 2-kolumnowym układzie (`Grid`), padding wewnętrzny `14–16`, odstęp między kartami `10–12`, margines ekranu `16`.
 
-## 4. Wygląd kluczowych elementów SetFlow
+## 4. Wygląd kluczowych elementów Repbase
 - **AppShell / Nawigacja:** tło `BgSurface`, cienka linia pod/nad paskiem (`BorderHairline`), jednolite cienkie ikony liniowe (wektorowe `Path` lub SVG/PNG) — aktywna zakładka wyróżniona `TextPrimary` i subtelnym tłem lub krótkim jasnym wskaźnikiem, bez jaskrawego zielonego neonu.
 - **Karty i wiersze planów:** mała kolorowa kropka (`Ellipse 6x6`) przy nazwie planu/partii mięśniowej oraz przygaszony licznik po prawej (np. liczba ćwiczeń/serii w monospace).
 - **Ekran Trening:** tabela serii bez ciężkich ramek — cienkie poziome separatory, równe kolumny w monospace (`SET | POPRZ. | KG | POWT | ✓`), timer przerw jako dyskretny panel `BgElevated` z ramką `1px` i przyciskami `-15 s`, `+30 s`, `Pomiń`.

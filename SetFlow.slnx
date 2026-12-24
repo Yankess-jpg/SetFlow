@@ -1,5 +1,0 @@
-<Solution>
-  <Project Path="SetFlow.Core/SetFlow.Core.csproj" />
-  <Project Path="SetFlow.Tests/SetFlow.Tests.csproj" />
-  <Project Path="SetFlow/SetFlow.csproj" />
-</Solution>

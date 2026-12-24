@@ -1,4 +1,4 @@
-# Reguły pracy dla projektu (SetFlow — .NET MAUI)
+# Reguły pracy dla projektu (Repbase — .NET MAUI, dawniej SetFlow)
 
 ## Zakres i zakazy
 - W pełni lokalna aplikacja offline (.NET MAUI + SQLite) na własny użytek.
@@ -8,7 +8,7 @@
 
 ## Hierarchia pluginów i skilli
 - **`ponytail` (prostota):** pisz najprostszy działający kod zgodny z `SPEC.md`. Zero zbędnych warstw i refaktorów spoza bieżącego tasku (interfejsy tylko tam, gdzie realnie separują platformę/IO lub testy).
-- **`superpowers` (weryfikacja):** po każdym tasku uruchom `dotnet build -f <target>` dla dostępnego targetu (np. `-f net10.0-android` lub `-f net10.0-windows10.0.19041.0`) oraz `dotnet test`, gdy istnieje `SetFlow.Tests`. Przy błędzie znajdź przyczynę zamiast zgadywać poprawki.
+- **`superpowers` (weryfikacja):** po każdym tasku uruchom `dotnet build -f <target>` dla dostępnego targetu (np. `-f net10.0-android` lub `-f net10.0-windows10.0.19041.0`) oraz `dotnet test`, gdy istnieje projekt testowy (`SetFlow.Tests`, od T34 `Repbase.Tests`). Przy błędzie znajdź przyczynę zamiast zgadywać poprawki.
 - **Polskie teksty UI:** naturalna polszczyzna, krótkie etykiety czytelne na siłowni, bez angielskich kalek i lania wody (opcjonalnie wspieraj się skillem `unslop` przy szlifowaniu UI).
 - **`swarm`:** jeśli używasz równoległych workerów, NIE mogą jednocześnie edytować `.csproj`, `MauiProgram.cs`, `App.xaml.cs`, `AppShell.xaml`, `AppShell.xaml.cs`, `Resources/`, `Models/`, wspólnych `Services/` (poza `BackupService` w T10) ani `TASKA.md`. Spięcie DI, tras i odhaczanie tasków wykonuje koordynator po zakończeniu swarmu.
 

@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Repbase.ViewModels"
+             x:Class="Repbase.Views.SettingsPage"
+             x:DataType="vm:SettingsViewModel"
+             Title="Ustawienia">
+    <ScrollView>
+        <VerticalStackLayout Style="{StaticResource PageSectionsLayout}">
+            <!-- Nagłówek -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" VerticalOptions="Center">
+                <VerticalStackLayout Grid.Column="0" Spacing="4">
+                    <Label Text="Ustawienia" Style="{StaticResource PageTitle}" />
+                    <Label Text="Timer przerw, powiadomienia, kopia zapasowa i baza ćwiczeń." Style="{StaticResource PageSubtitle}" />
+                </VerticalStackLayout>
+                <Border Grid.Column="1"
+                        BackgroundColor="{StaticResource BgSurface}"
+                        Stroke="{StaticResource BorderHairlineBrush}"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 8"
+                        Padding="10,7"
+                        VerticalOptions="Center"
+                        SemanticProperties.Description="Aplikacja Repbase">
+                    <HorizontalStackLayout Spacing="7" VerticalOptions="Center">
+                        <Grid WidthRequest="18" HeightRequest="15" VerticalOptions="Center">
+                            <Path Data="M 0,6 L 4,6 L 10,0 L 18,0 L 18,2.5 L 11,2.5 L 5,8.5 L 0,8.5 Z M 0,11.5 L 8,11.5 L 14,5.5 L 18,5.5 L 18,8 L 15,8 L 9,14 L 0,14 Z"
+                                  Fill="{StaticResource TextPrimaryBrush}"
+                                  StrokeThickness="0"
+                                  Aspect="Uniform" />
+                            <Ellipse WidthRequest="3.5"
+                                     HeightRequest="3.5"
+                                     Fill="{StaticResource AccentEmeraldBrush}"
+                                     HorizontalOptions="End"
+                                     VerticalOptions="End"
+                                     Margin="0,0,0,0.5" />
+                        </Grid>
+                        <Label Text="Repbase"
+                               FontFamily="OpenSansSemibold"
+                               FontSize="12"
+                               TextColor="{StaticResource TextPrimary}"
+                               VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                </Border>
+            </Grid>
+
+            <!-- Grupa 1: Trening i timer -->
+            <VerticalStackLayout Style="{StaticResource SectionStackLayout}">
+                <Label Text="Trening i timer" Style="{StaticResource SectionTitleLabel}" Margin="2,0,0,0" />
+                <Border Style="{StaticResource SectionCardBorder}">
+                    <VerticalStackLayout Spacing="14">
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6" VerticalOptions="Center">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                <Label Text="Domyślna przerwa (sekundy)" TextColor="{StaticResource TextPrimary}" />
+                                <Label Text="Używana, gdy plan nie podaje własnego czasu" Style="{StaticResource HintLabel}" />
+                            </VerticalStackLayout>
+                            <Button Grid.Column="1"
+                                    Text="-15"
+                                    Style="{StaticResource SecondaryButton}"
+                                    FontFamily="{StaticResource MonoFont}"
+                                    FontSize="12"
+                                    Padding="8,4"
+                                    MinimumWidthRequest="44"
+                                    MinimumHeightRequest="42"
+                                    SemanticProperties.Description="Skróć domyślną przerwę o 15 sekund"
+                                    ToolTipProperties.Text="Mniej o 15 sekund"
+                                    Command="{Binding DecreaseRestCommand}" />
+                            <Label Grid.Column="2"
+                                   Text="{Binding DefaultRestText}"
+                                   Style="{StaticResource MonoLabel}"
+                                   WidthRequest="58"
+                                   HorizontalTextAlignment="Center"
+                                   VerticalOptions="Center" />
+                            <Button Grid.Column="3"
+                                    Text="+15"
+                                    Style="{StaticResource SecondaryButton}"
+                                    FontFamily="{StaticResource MonoFont}"
+                                    FontSize="12"
+                                    Padding="8,4"
+                                    MinimumWidthRequest="44"
+                                    MinimumHeightRequest="42"
+                                    SemanticProperties.Description="Wydłuż domyślną przerwę o 15 sekund"
+                                    ToolTipProperties.Text="Więcej o 15 sekund"
+                                    Command="{Binding IncreaseRestCommand}" />
+                        </Grid>
+
+                        <BoxView Style="{StaticResource HairlineSeparator}" />
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                <Label Text="Nie wygaszaj ekranu" TextColor="{StaticResource TextPrimary}" />
+                                <Label Text="Ekran pozostaje włączony podczas otwartego treningu" Style="{StaticResource HintLabel}" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="1"
+                                    IsToggled="{Binding KeepScreenOnEnabled}"
+                                    VerticalOptions="Center" />
+                        </Grid>
+
+                        <BoxView Style="{StaticResource HairlineSeparator}" />
+
+                        <VerticalStackLayout Spacing="8">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="Tryb wysiłku przy serii" TextColor="{StaticResource TextPrimary}" />
+                                <Label Text="Opcjonalna ocena, jak ciężka była dana seria" Style="{StaticResource HintLabel}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Spacing="6">
+                                <Button Text="Wyłączony"
+                                        BackgroundColor="{Binding EffortOffBg}"
+                                        TextColor="{Binding EffortOffText}"
+                                        BorderColor="{StaticResource BorderHairline}"
+                                        BorderWidth="1"
+                                        CornerRadius="7"
+                                        FontSize="13"
+                                        Padding="14,10"
+                                        MinimumHeightRequest="42"
+                                        Command="{Binding SelectEffortOffCommand}" />
+                                <Button Text="Trudność serii (skala 6–10)"
+                                        BackgroundColor="{Binding EffortRpeBg}"
+                                        TextColor="{Binding EffortRpeText}"
+                                        BorderColor="{StaticResource BorderHairline}"
+                                        BorderWidth="1"
+                                        CornerRadius="7"
+                                        FontSize="13"
+                                        Padding="14,10"
+                                        MinimumHeightRequest="42"
+                                        Command="{Binding SelectEffortRpeCommand}" />
+                                <Button Text="Zapas powtórzeń (ile jeszcze w zapasie)"
+                                        BackgroundColor="{Binding EffortRirBg}"
+                                        TextColor="{Binding EffortRirText}"
+                                        BorderColor="{StaticResource BorderHairline}"
+                                        BorderWidth="1"
+                                        CornerRadius="7"
+                                        FontSize="13"
+                                        Padding="14,10"
+                                        MinimumHeightRequest="42"
+                                        Command="{Binding SelectEffortRirCommand}" />
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+
+                        <BoxView Style="{StaticResource HairlineSeparator}" />
+
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6" VerticalOptions="Center">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                <Label Text="Cel tygodniowy" TextColor="{StaticResource TextPrimary}" />
+                                <Label Text="Liczony od poniedziałku do niedzieli" Style="{StaticResource HintLabel}" />
+                            </VerticalStackLayout>
+                            <Button Grid.Column="1"
+                                    Text="-"
+                                    Style="{StaticResource SecondaryButton}"
+                                    FontFamily="{StaticResource MonoFont}"
+                                    Padding="0"
+                                    WidthRequest="42"
+                                    MinimumWidthRequest="42"
+                                    MinimumHeightRequest="42"
+                                    SemanticProperties.Description="Zmniejsz cel tygodniowy o 1 trening"
+                                    ToolTipProperties.Text="Mniej"
+                                    Command="{Binding DecreaseWeeklyGoalCommand}" />
+                            <Label Grid.Column="2"
+                                   Text="{Binding WeeklyGoalText}"
+                                   Style="{StaticResource MonoLabel}"
+                                   WidthRequest="88"
+                                   HorizontalTextAlignment="Center"
+                                   VerticalOptions="Center" />
+                            <Button Grid.Column="3"
+                                    Text="+"
+                                    Style="{StaticResource SecondaryButton}"
+                                    FontFamily="{StaticResource MonoFont}"
+                                    Padding="0"
+                                    WidthRequest="42"
+                                    MinimumWidthRequest="42"
+                                    MinimumHeightRequest="42"
+                                    SemanticProperties.Description="Zwiększ cel tygodniowy o 1 trening"
+                                    ToolTipProperties.Text="Więcej"
+                                    Command="{Binding IncreaseWeeklyGoalCommand}" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
+            <!-- Grupa 2: Powiadomienia -->
+            <VerticalStackLayout Style="{StaticResource SectionStackLayout}">
+                <Label Text="Powiadomienia" Style="{StaticResource SectionTitleLabel}" Margin="2,0,0,0" />
+                <Border Style="{StaticResource SectionCardBorder}">
+                    <VerticalStackLayout Spacing="14">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                <Label Text="Wibracja po przerwie" TextColor="{StaticResource TextPrimary}" />
+                                <Label Text="Krótka wibracja, gdy skończy się czas odpoczynku" Style="{StaticResource HintLabel}" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="1"
+                                    IsToggled="{Binding VibrationEnabled}"
+                                    VerticalOptions="Center" />
+                        </Grid>
+
+                        <BoxView Style="{StaticResource HairlineSeparator}" />
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                <Label Text="Dźwięk po przerwie" TextColor="{StaticResource TextPrimary}" />
+                                <Label Text="Odtwarza dźwięk powiadomienia po końcu przerwy" Style="{StaticResource HintLabel}" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="1"
+                                    IsToggled="{Binding SoundEnabled}"
+                                    VerticalOptions="Center" />
+                        </Grid>
+
+                        <BoxView Style="{StaticResource HairlineSeparator}" />
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                <Label Text="Powiadomienie w tle" TextColor="{StaticResource TextPrimary}" />
+                                <Label Text="Daje znać po wygaszeniu ekranu (iOS: wibracja działa z dźwiękiem)" Style="{StaticResource HintLabel}" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="1"
+                                    IsToggled="{Binding BackgroundNotificationEnabled}"
+                                    VerticalOptions="Center" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
+            <!-- Grupa 3: Kopia zapasowa -->
+            <VerticalStackLayout Style="{StaticResource SectionStackLayout}">
+                <Label Text="Kopia zapasowa" Style="{StaticResource SectionTitleLabel}" Margin="2,0,0,0" />
+                <Border Style="{StaticResource SectionCardBorder}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Wszystkie dane zapisują się wyłącznie lokalnie w pamięci urządzenia. Możesz tu też wczytać starszą kopię JSON z aplikacji SetFlow (wersje 1 i 2)."
+                               Style="{StaticResource HintLabel}" />
+
+                        <Button Text="Eksportuj kopię zapasową (JSON)"
+                                Style="{StaticResource SecondaryButton}"
+                                Command="{Binding ExportJsonCommand}" />
+
+                        <Button Text="Eksportuj historię treningów (CSV dla Excela)"
+                                Style="{StaticResource SecondaryButton}"
+                                Command="{Binding ExportCsvCommand}" />
+
+                        <Button Text="Eksportuj pomiary ciała (CSV dla Excela)"
+                                Style="{StaticResource SecondaryButton}"
+                                Command="{Binding ExportMeasurementsCsvCommand}" />
+
+                        <BoxView Style="{StaticResource HairlineSeparator}" Margin="0,2" />
+
+                        <Button Text="Importuj kopię JSON (nadpisze bazę)"
+                                Style="{StaticResource DangerButton}"
+                                Command="{Binding ImportJsonCommand}" />
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
+            <!-- Grupa 4: Baza ćwiczeń -->
+            <VerticalStackLayout Style="{StaticResource SectionStackLayout}">
+                <Label Text="Baza ćwiczeń" Style="{StaticResource SectionTitleLabel}" Margin="2,0,0,0" />
+                <Border Style="{StaticResource SectionCardBorder}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Usuwa tylko ćwiczenia, które nie występują w żadnym planie ani zapisanym treningu."
+                               Style="{StaticResource HintLabel}" />
+                        <Button Text="Usuń nieużywane ćwiczenia"
+                                Style="{StaticResource DangerButton}"
+                                Command="{Binding DeleteUnusedExercisesCommand}" />
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
+            <!-- Komunikat statusu -->
+            <Border Style="{StaticResource ElevatedCardBorder}"
+                    Padding="12,10"
+                    IsVisible="{Binding HasStatusMessage}">
+                <Label Text="{Binding StatusMessage}"
+                       Style="{StaticResource MonoLabel}"
+                       FontSize="12"
+                       TextColor="{StaticResource AccentEmerald}" />
+            </Border>
+
+            <!-- Stopka wersji -->
+            <VerticalStackLayout Spacing="8" Margin="0,4,0,8">
+                <BoxView Style="{StaticResource HairlineSeparator}" />
+                <Label Text="Repbase 2.2.0 · Lokalna baza offline"
+                       Style="{StaticResource MonoLabel}"
+                       FontSize="11"
+                       TextColor="{StaticResource TextMuted}"
+                       HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
